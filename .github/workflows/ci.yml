@@ -1,0 +1,82 @@
+# CI: on every Pull Request to main (and every push to main) GitHub runs our checks.
+# Red X on the PR = something is broken, green check = safe to merge.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (SQL tests + Django tests)
+    runs-on: ubuntu-latest
+    services:
+      postgres:                       # a clean PostgreSQL only for this run
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: clinic
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_NAME: clinic                 # read by settings.py
+      DB_PASSWORD: postgres
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      PGHOST: localhost               # read by psql
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: Backend/requirements.txt
+
+      - name: Install Python packages
+        run: pip install -r Backend/requirements.txt
+
+      - name: Create the clinic database from SQL scripts (00-04)
+        run: |
+          for f in 00_reset 01_schema 02_functions_views 03_roles 04_seed; do
+            psql -d clinic -v ON_ERROR_STOP=1 -q -f database/$f.sql
+          done
+
+      - name: SQL tests (database/99_tests.sql)
+        run: |
+          psql -d clinic -At -f database/99_tests.sql > sql_tests.txt 2>&1
+          cat sql_tests.txt
+          if grep -E '^FAIL|ERROR' sql_tests.txt; then exit 1; fi
+
+      - name: Django tests
+        working-directory: Backend
+        run: python manage.py test api
+
+  frontend:
+    name: Frontend (Angular build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build
+        run: npx ng build
