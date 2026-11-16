@@ -30,9 +30,18 @@ interface Appointment {
   slot_date: string;
   start_time: string;
   end_time: string;
+  doctor_id: number;
   doctor_name: string;
   specialty: string;
   room_number: string | null;
+}
+
+interface FreeSlot {
+  slot_id: number;
+  doctor_id: number;
+  slot_date: string;
+  start_time: string;
+  end_time: string;
 }
 
 @Component({
@@ -55,6 +64,12 @@ export class Me implements OnInit {
   appointmentNotice = signal('');
   appointmentError = signal('');
   cancellingAppointmentId = signal<number | null>(null);
+  // reschedule (only to another time of the same doctor)
+  reschedulingId = signal<number | null>(null);
+  rescheduleSlots = signal<FreeSlot[]>([]);
+  rescheduleLoading = signal(false);
+  savingReschedule = signal(false);
+  newSlotId: number | null = null;
   countries = signal<PhoneCountry[]>([]);
 
   // edit phone
@@ -126,6 +141,58 @@ export class Me implements OnInit {
         this.appointmentError.set(err.error?.detail ?? 'Failed to cancel the appointment.');
       }
     });
+  }
+
+  /** Only a booked appointment in the future can be moved. */
+  canReschedule(a: Appointment): boolean {
+    return a.status === 'booked' && new Date(`${a.slot_date}T${a.start_time}`) > new Date();
+  }
+
+  startReschedule(a: Appointment) {
+    this.appointmentNotice.set('');
+    this.appointmentError.set('');
+    this.newSlotId = null;
+    this.rescheduleSlots.set([]);
+    this.reschedulingId.set(a.appointment_id);
+    this.rescheduleLoading.set(true);
+    this.http.get<FreeSlot[]>(`${API}/free-slots/`).subscribe({
+      next: (slots) => {
+        this.rescheduleLoading.set(false);
+        this.rescheduleSlots.set(slots.filter((s) => s.doctor_id === a.doctor_id));
+      },
+      error: () => {
+        this.rescheduleLoading.set(false);
+        this.appointmentError.set('Could not load free times. Please try again.');
+      }
+    });
+  }
+
+  closeReschedule() {
+    this.reschedulingId.set(null);
+    this.newSlotId = null;
+  }
+
+  confirmReschedule(appointmentId: number) {
+    if (this.newSlotId === null) return;
+    this.savingReschedule.set(true);
+    this.appointmentError.set('');
+    this.http
+      .post<{ detail: string }>(`${API}/me/appointments/reschedule/`, {
+        appointment_id: appointmentId,
+        new_slot_id: this.newSlotId
+      })
+      .subscribe({
+        next: (res) => {
+          this.savingReschedule.set(false);
+          this.closeReschedule();
+          this.appointmentNotice.set(res.detail);
+          this.loadAppointments();
+        },
+        error: (err) => {
+          this.savingReschedule.set(false);
+          this.appointmentError.set(err.error?.detail ?? 'Failed to reschedule the appointment.');
+        }
+      });
   }
 
   phoneText(c: Contacts): string {
