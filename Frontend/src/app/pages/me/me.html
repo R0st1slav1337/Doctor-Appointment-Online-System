@@ -80,7 +80,12 @@
                 <td>{{ a.doctor_name }}<br><small class="muted">{{ a.specialty }}{{ a.room_number ? ', room ' + a.room_number : '' }}</small></td>
                 <td>{{ a.status }}</td>
                 <td class="reason">{{ a.reason || '—' }}</td>
-                <td>
+                <td class="actions">
+                  @if (canReschedule(a)) {
+                    <button type="button" class="reschedule-appointment"
+                      [disabled]="reschedulingId() === a.appointment_id"
+                      (click)="startReschedule(a)">Reschedule</button>
+                  }
                   @if (a.status === 'booked') {
                     <button type="button" class="cancel-appointment"
                       [disabled]="cancellingAppointmentId() === a.appointment_id"
@@ -90,6 +95,34 @@
                   }
                 </td>
               </tr>
+              @if (reschedulingId() === a.appointment_id) {
+                <tr class="reschedule-row">
+                  <td colspan="6">
+                    @if (rescheduleLoading()) {
+                      <span class="muted">Loading free times…</span>
+                    } @else if (rescheduleSlots().length === 0) {
+                      <span class="muted">{{ a.doctor_name }} has no free times in the next two weeks.</span>
+                      <button type="button" class="link" (click)="closeReschedule()">Close</button>
+                    } @else {
+                      <label>New time with {{ a.doctor_name }}:
+                        <select [(ngModel)]="newSlotId">
+                          <option [ngValue]="null" disabled>Choose a new time</option>
+                          @for (s of rescheduleSlots(); track s.slot_id) {
+                            <option [ngValue]="s.slot_id">
+                              {{ s.slot_date | date: 'dd.MM.yyyy' }} {{ s.start_time.slice(0, 5) }}–{{ s.end_time.slice(0, 5) }}
+                            </option>
+                          }
+                        </select>
+                      </label>
+                      <button type="button" [disabled]="newSlotId === null || savingReschedule()"
+                        (click)="confirmReschedule(a.appointment_id)">
+                        {{ savingReschedule() ? 'Saving…' : 'Confirm' }}
+                      </button>
+                      <button type="button" class="link" (click)="closeReschedule()">Close</button>
+                    }
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>

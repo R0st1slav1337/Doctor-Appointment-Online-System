@@ -496,7 +496,7 @@ def my_appointments(request):
     with connection.cursor() as cursor:
         cursor.execute("""
             SELECT a.appointment_id, a.status, a.reason, t.slot_date, t.start_time, t.end_time,
-                   d.full_name AS doctor_name, s.name AS specialty, d.room_number
+                   d.doctor_id, d.full_name AS doctor_name, s.name AS specialty, d.room_number
             FROM appointments a
             JOIN patients p    ON p.patient_id = a.patient_id
             JOIN time_slots t  ON t.slot_id = a.slot_id
@@ -558,3 +558,69 @@ def deactivate_doctor(request, doctor_id):
         'is_active': False,
         'detail': 'Doctor deactivated; future bookings processed by database trigger',
     }, status=200)
+
+# Week 12 - Rostislav: reschedule an appointment.
+# The work is done by the DB function reschedule_appointment(): cancel the old appointment + book the new slot,
+# all or nothing (if the new slot is taken, the old appointment stays booked).
+# Team rule: the appointment can be moved only to another free slot of the SAME doctor.
+def _reschedule_error(error):
+    """Readable answer for an error raised by reschedule_appointment() / book_appointment()."""
+    code = getattr(error.__cause__, 'sqlstate', None)   # psycopg 3 keeps the PostgreSQL error code here
+    if code == '23505':
+        return Response({'detail': 'This time was just booked by someone else. Please choose another time.'}, status=409)
+    if code == 'P0002':
+        return Response({'detail': 'This appointment is no longer active or does not belong to you.'}, status=404)
+    if 'unavailable' in str(error).lower():
+        return Response({'detail': 'The doctor is unavailable on this date. Please choose another time.'}, status=409)
+    return Response({'detail': 'This time is no longer available. Please choose another time.'}, status=409)
+
+
+@api_view(['POST'])
+@role_required('patient')
+def reschedule_my_appointment(request):
+    try:
+        appointment_id = int(request.data.get('appointment_id'))
+        new_slot_id = int(request.data.get('new_slot_id'))
+    except (TypeError, ValueError):
+        return Response({'detail': 'Choose a valid appointment and a new time.'}, status=400)
+
+    patient = Patients.objects.filter(email=request.user.username).first()
+    if patient is None:
+        return Response({'detail': 'Patient profile was not found.'}, status=404)
+
+    try:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                # 1. The old appointment must be booked and belong to this patient
+                cursor.execute("""
+                    SELECT a.slot_id, t.doctor_id
+                    FROM appointments a
+                    JOIN time_slots t ON t.slot_id = a.slot_id
+                    WHERE a.appointment_id = %s AND a.patient_id = %s AND a.status = 'booked'
+                """, [appointment_id, patient.patient_id])
+                old = cursor.fetchone()
+                if old is None:
+                    return Response({'detail': 'This appointment is no longer active or does not belong to you.'}, status=404)
+                old_slot_id, doctor_id = old
+
+                # 2. The new slot: not the same one and of the same doctor
+                if new_slot_id == old_slot_id:
+                    return Response({'detail': 'This is already the time of your appointment.'}, status=400)
+                cursor.execute('SELECT doctor_id FROM time_slots WHERE slot_id = %s', [new_slot_id])
+                new = cursor.fetchone()
+                if new is None or new[0] != doctor_id:
+                    return Response({'detail': 'You can move the appointment only to another time of the same doctor.'}, status=400)
+
+                # 3. Cancel old + book new in one step (the DB checks: past, absence, taken)
+                cursor.execute('SELECT reschedule_appointment(%s, %s, %s)',
+                               [appointment_id, patient.patient_id, new_slot_id])
+                new_appointment_id = cursor.fetchone()[0]
+    except DatabaseError as error:
+        return _reschedule_error(error)
+
+    return Response({
+        'old_appointment_id': appointment_id,
+        'appointment_id': new_appointment_id,
+        'status': 'booked',
+        'detail': 'Your appointment was moved to the new time.',
+    })
