@@ -1,6 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { shareReplay } from 'rxjs';
+import { environment } from '../../environments/environment.development';
+
+const API = environment.apiUrl;
 
 export interface PhoneCountry {
   country_code: string;
@@ -17,7 +20,7 @@ export class PhoneService {
 
  
   readonly countries$ = this.http
-    .get<PhoneCountry[]>('http://127.0.0.1:8000/api/phone-countries/')
+    .get<PhoneCountry[]>(`${API}/phone-countries/`)
     .pipe(shareReplay(1));
 
 

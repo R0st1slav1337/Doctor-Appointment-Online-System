@@ -1,6 +1,8 @@
 # Roles
 
 Based on our Task 7 document.
+> The tables below are the design from Task 7. Not implemented yet: booking by the administrator for a patient,
+> the log of every change, confirmation and reminder messages. The doctor's own list of patients is in progress.
 
 | Role | What they do in the system |
 |---|---|

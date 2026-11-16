@@ -46,7 +46,7 @@ export class Home implements OnInit, OnDestroy {
               this.errorMessage.set('');
             }),
             catchError(() => {
-              this.errorMessage.set('Не удалось загрузить список врачей.');
+              this.errorMessage.set('Could not load the list of doctors.');
               return EMPTY;
             })
           )

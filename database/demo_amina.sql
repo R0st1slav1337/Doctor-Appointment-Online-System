@@ -36,7 +36,7 @@ SELECT book_appointment(
 SELECT book_appointment(
     (SELECT patient_id FROM patients WHERE email = 'demo3@mail.test'),
     (SELECT min(slot_id) FROM v_free_slots),
-    repeat('Болит голова, температура 38. ', 20));
+    repeat('Headache, temperature 38. ', 20));
 
 -- 8. Check the saved reason length
 SELECT a.appointment_id, p.full_name, char_length(a.reason) AS reason_length

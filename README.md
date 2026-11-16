@@ -11,10 +11,7 @@ Python 3.12+, Node.js 20+, Angular CLI (`npm install -g @angular/cli`), PostgreS
    `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql` (optional), `database/04_seed.sql`.
    The app connects as `postgres`, so `03_roles.sql` is not required, but it must run after `02` if you use it.
 3. Check: run `database/99_tests.sql`. It must end with `failed = 0`. Test data is rolled back.
-4. For an existing database, preserve its records and apply the upgrade scripts that match its age:
-   `database/05_migration_phone_reason.sql`, `database/06_migration_passwords.sql`, then
-   `database/07_migration_weekly_schedules.sql`. These scripts are safe to re-run. A brand-new database
-   should use steps 1-3 instead.
+4. The database changed after a `git pull`? Recreate it: run `database/00_reset.sql` (deletes everything), then steps 2-3 again.
 
 What the database does by itself:
 - **Weekly schedules:** `weekly_schedules` holds one working period and an optional lunch break per doctor and weekday
@@ -42,6 +39,9 @@ python manage.py runserver
 Check: http://127.0.0.1:8000/api/doctors/
 Demo logins (password `Clinic12345`): `a@mail.test` (patient), `a.nurtaeva@clinic.test` (doctor), `admin@clinic.test` (admin), `manager@clinic.test` (manager). Development only.
 To create a new admin or manager, run `python manage.py create_staff`.
+Environment variables (all optional on your computer, needed on a real server):
+`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`,
+`DJANGO_ALLOWED_HOSTS` (comma-separated), `CORS_ALLOWED_ORIGINS` (comma-separated frontend addresses).
 
 ## 3. Frontend (second terminal)
 ```
@@ -61,11 +61,12 @@ Open http://localhost:4200 - you should see the list of doctors.
 ## Task 11: who did what
 - Password storage and account security (Argon2, one place for the hash, login attempt limit, server logout,
   password change), phone country on the frontend, profile with contacts and own appointments with the reason - Amina
-  (`api/throttles.py`, `services/PhoneService.ts`, `pages/me`, `database/06_migration_passwords.sql`)
+  (`api/throttles.py`, `services/PhoneService.ts`, `pages/me`)
 
 ## Rules
 - Do not commit passwords. Use `$env:DB_PASSWORD`.
 - Models use `managed = False`: the database is created by the SQL files in `database/`, not by Django.
   To change a table, change the SQL and tell the team.
-- Work in a branch (`git checkout -b feature/name`) and open a Pull Request into `main`.
+- Work in a branch (`git checkout -b feature/name`) and open a Pull Request into `main`. Never push to `main` directly.
+- Every Pull Request is checked by GitHub Actions (SQL tests, Django tests, Angular build). Merge only when the check is green.
 - Roles of the system: see [ROLES.md](ROLES.md).

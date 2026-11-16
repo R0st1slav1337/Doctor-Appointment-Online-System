@@ -1,5 +1,5 @@
--- Database roles (least privilege). Change the passwords before real use!
--- The application connects as clinic_app. Analysts / managers use clinic_report.
+-- Optional database roles (least privilege) for a real server. Change the passwords before real use!
+-- Now the Django app connects as postgres (see settings.py). clinic_report is for analysts / managers.
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'clinic_app') THEN
@@ -14,7 +14,7 @@ REVOKE ALL ON ALL TABLES IN SCHEMA public FROM clinic_app, clinic_report;
 GRANT USAGE ON SCHEMA public, extensions TO clinic_app, clinic_report;
 
 -- Application: read and write what it needs, but no DELETE and no schema changes.
-GRANT SELECT, INSERT, UPDATE ON patients, doctors, specialties, time_slots, appointments, weekly_schedules TO clinic_app;
+GRANT SELECT, INSERT, UPDATE ON patients, doctors, specialties, time_slots, appointments, weekly_schedules, doctor_unavailability TO clinic_app;
 GRANT SELECT ON v_free_slots, v_doctor_load TO clinic_app;
 GRANT SELECT ON phone_countries TO clinic_app, clinic_report;
 GRANT EXECUTE ON FUNCTION book_appointment(integer, integer, varchar),
