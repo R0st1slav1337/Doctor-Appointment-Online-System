@@ -1,5 +1,8 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+
+const API = environment.apiUrl;
 
 interface LoadRow {
   doctor_id: number;
@@ -21,7 +24,7 @@ export class Reports implements OnInit {
   errorMessage = signal('');
 
   ngOnInit(): void {
-    this.http.get<LoadRow[]>('http://127.0.0.1:8000/api/reports/doctor-load/').subscribe({
+    this.http.get<LoadRow[]>(`${API}/reports/doctor-load/`).subscribe({
       next: (rows) => this.rows.set(rows),
       error: () => this.errorMessage.set('Failed to load the report.')
     });

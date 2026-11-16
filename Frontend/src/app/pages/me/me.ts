@@ -5,8 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/AuthService';
 import { PhoneCountry, PhoneService } from '../../services/PhoneService';
+import { environment } from '../../../environments/environment';
 
-const API = 'http://127.0.0.1:8000/api';
+const API = environment.apiUrl;
 
 interface Contacts {
   full_name: string;

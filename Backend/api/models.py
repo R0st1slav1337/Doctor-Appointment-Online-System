@@ -18,7 +18,7 @@ class Doctors(models.Model):
     doctor_id = models.AutoField(primary_key=True)
     specialty = models.ForeignKey(Specialties, models.DO_NOTHING)
     full_name = models.CharField(max_length=120)
-    email = models.TextField(unique=True)  # This field type is a guess.
+    email = models.TextField(unique=True)  # citext in the database: case-insensitive
     room_number = models.CharField(max_length=10, blank=True, null=True)
     consultation_fee_kzt = models.IntegerField()
     is_active = models.BooleanField()
@@ -47,7 +47,7 @@ class PhoneCountries(models.Model):
 class Patients(models.Model):
     patient_id = models.AutoField(primary_key=True)
     full_name = models.CharField(max_length=120)
-    email = models.TextField(unique=True)  # This field type is a guess.
+    email = models.TextField(unique=True)  # citext in the database: case-insensitive
     phone_country = models.ForeignKey(PhoneCountries, models.DO_NOTHING, db_column='phone_country')
     phone = models.CharField(max_length=16)  # E.164: +77011234567
     birth_date = models.DateField()

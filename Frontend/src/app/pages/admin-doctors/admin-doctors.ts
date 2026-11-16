@@ -1,8 +1,9 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { environment } from '../../../environments/environment';
 
-const API = 'http://127.0.0.1:8000/api';
+const API = environment.apiUrl;
 
 interface Specialty {
   specialty_id: number;

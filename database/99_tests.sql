@@ -118,7 +118,6 @@ BEGIN
 END $$;
 
 -- Task 10 - Zhanerke: doctor deactivation test
--- (adapted from her 05_doctor_deactivation_tests.sql into the PASS/FAIL list of this file)
 -- A future booking is cancelled and the patient is moved to another doctor of the same specialty.
 DO $$
 DECLARE

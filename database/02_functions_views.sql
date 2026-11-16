@@ -4,6 +4,14 @@
 -- contain COMMIT/ROLLBACK itself. If the function finishes, the caller's COMMIT saves everything;
 -- if any statement raises an error, everything the function did is rolled back automatically.
 
+-- The clinic works in Almaty time. Django connects to PostgreSQL with time zone UTC (USE_TZ = True),
+-- so now() and CURRENT_DATE would give UTC time there. Every "is it in the past" check uses these two instead.
+CREATE OR REPLACE FUNCTION clinic_now() RETURNS timestamp LANGUAGE sql STABLE AS
+$$ SELECT now() AT TIME ZONE 'Asia/Almaty' $$;
+
+CREATE OR REPLACE FUNCTION clinic_today() RETURNS date LANGUAGE sql STABLE AS
+$$ SELECT clinic_now()::date $$;
+
 -- Free slots: future slots of active doctors that have no active appointment.
 CREATE OR REPLACE VIEW v_free_slots AS
 SELECT t.slot_id, t.doctor_id, d.full_name AS doctor_name, s.specialty_id, s.name AS specialty,
@@ -12,7 +20,7 @@ FROM time_slots t
 JOIN doctors d     ON d.doctor_id = t.doctor_id AND d.is_active
 JOIN specialties s ON s.specialty_id = d.specialty_id AND s.is_active
 
-WHERE (t.slot_date + t.start_time) > now()
+WHERE (t.slot_date + t.start_time) > clinic_now()
   AND NOT EXISTS (
       SELECT 1
       FROM appointments a
@@ -57,7 +65,7 @@ BEGIN
         RAISE EXCEPTION 'Doctor % is inactive', v_doctor_id USING ERRCODE = 'P0001';
     END IF;
     SELECT slot_date + start_time INTO v_start FROM time_slots WHERE slot_id = p_slot_id FOR UPDATE;
-    IF v_start <= now() THEN
+    IF v_start <= clinic_now() THEN
         RAISE EXCEPTION 'Slot % is in the past', p_slot_id USING ERRCODE = 'P0001';
     END IF;
     -- Task 11 - Gulsezim: reject booking during doctor absence
@@ -224,18 +232,18 @@ DECLARE
 BEGIN
     SELECT * INTO c FROM phone_countries WHERE country_code = NEW.phone_country;
     IF NOT FOUND OR NOT c.is_active THEN
-        RAISE EXCEPTION 'Страна % недоступна для номера телефона', NEW.phone_country
+        RAISE EXCEPTION 'Country % is not available for phone numbers', NEW.phone_country
               USING ERRCODE = '23514';
     END IF;
 
     IF NEW.phone NOT LIKE '+' || c.dial_code || '%' THEN
-        RAISE EXCEPTION 'Номер % должен начинаться с +% (%)', NEW.phone, c.dial_code, c.name
+        RAISE EXCEPTION 'Phone number % must start with +% (%)', NEW.phone, c.dial_code, c.name
               USING ERRCODE = '23514';
     END IF;
 
     national := substr(NEW.phone, length(c.dial_code) + 2);
     IF length(national) NOT BETWEEN c.min_digits AND c.max_digits THEN
-        RAISE EXCEPTION 'Для страны % номер без кода должен содержать от % до % цифр, получено %',
+        RAISE EXCEPTION 'For country % the number without the code must contain between % and % digits, got %',
               c.name, c.min_digits, c.max_digits, length(national)
               USING ERRCODE = '23514';
     END IF;
@@ -269,7 +277,7 @@ BEGIN
             JOIN time_slots t ON t.slot_id = a.slot_id
             WHERE t.doctor_id = NEW.doctor_id
               AND a.status = 'booked'
-              AND (t.slot_date + t.start_time) > LOCALTIMESTAMP
+              AND (t.slot_date + t.start_time) > clinic_now()
             ORDER BY t.slot_date, t.start_time, a.appointment_id
             FOR UPDATE OF a
         LOOP
@@ -282,7 +290,7 @@ BEGIN
               AND other_doctor.is_active
               AND sp.is_active
               AND other_doctor.specialty_id = NEW.specialty_id
-              AND (candidate.slot_date + candidate.start_time) > LOCALTIMESTAMP
+              AND (candidate.slot_date + candidate.start_time) > clinic_now()
               AND (candidate.slot_date + candidate.start_time) >=
                   (old_booking.slot_date + old_booking.start_time)
               AND NOT EXISTS (

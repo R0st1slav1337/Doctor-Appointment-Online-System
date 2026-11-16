@@ -34,7 +34,7 @@ def doctors_list(request):
 def free_slots_list(request):
     with connection.cursor() as cursor:
         # Keep a rolling two-week window available as old generated slots expire.
-        cursor.execute('SELECT generate_slots(CURRENT_DATE + 1, CURRENT_DATE + 14, 30)')
+        cursor.execute('SELECT generate_slots(clinic_today() + 1, clinic_today() + 14, 30)')
         cursor.execute("""
             SELECT slot_id, doctor_id, doctor_name, specialty,
                    consultation_fee_kzt, slot_date, start_time, end_time
@@ -143,13 +143,6 @@ def login(request):
 def me(request):
     return Response({'email': request.user.username, 'role': get_role(request.user)})
 
-
-# Test endpoint for the role limits (see tests.py): open only for the administrator. Can be removed later.
-@api_view(['GET'])
-@role_required('admin')
-def admin_check(request):
-    return Response({'detail': 'You are an administrator'})
-
 # Countries for the phone selector on the registration page (public).
 @api_view(['GET'])
 @authentication_classes([])
@@ -180,9 +173,9 @@ def _db_error_message(error):
     text = str(error)
     if 'ux_patients_phone' in text:
         return 'This phone number is already registered.'
-    if 'unique' in text.lower():
+    if 'email' in text or 'username' in text:
         return 'This email is already registered.'
-    return 'Registration failed: ' + text.strip().splitlines()[0]
+    return 'The data could not be saved: ' + text.strip().splitlines()[0]
 
 
 # Public registration. It always creates a PATIENT: the role is never taken from the request,
@@ -210,7 +203,7 @@ def register(request):
         birth_date = date.fromisoformat(str(data.get('birth_date', '')))
     except ValueError:
         return Response({'detail': 'Enter a valid date of birth.'}, status=400)
-    if birth_date < date(1900, 1, 1) or birth_date > date.today():
+    if birth_date < date(1900, 1, 1) or birth_date > timezone.localdate():
         return Response({'detail': 'The date of birth must be between 1900 and today.'}, status=400)
 
     country, full_phone, phone_error = _parse_phone(phone_country, digits)
@@ -285,11 +278,11 @@ def _create_default_schedule(doctor_id):
             [doctor_id],
         )
         cursor.execute(
-            f'SELECT generate_slots(CURRENT_DATE + 1, CURRENT_DATE + {DEFAULT_SLOT_DAYS_AHEAD}, '
+            f'SELECT generate_slots(clinic_today() + 1, clinic_today() + {DEFAULT_SLOT_DAYS_AHEAD}, '
             f'{DEFAULT_SLOT_MINUTES})'
         )
         cursor.execute(
-            'SELECT count(*) FROM time_slots WHERE doctor_id = %s AND slot_date > CURRENT_DATE',
+            'SELECT count(*) FROM time_slots WHERE doctor_id = %s AND slot_date > clinic_today()',
             [doctor_id],
         )
         return cursor.fetchone()[0]
@@ -389,7 +382,7 @@ def doctor_load_report(request):
                    sum(booked_appointments)::integer AS booked_appointments,
                    sum(total_slots)::integer         AS total_slots
             FROM v_doctor_load
-            WHERE slot_date >= CURRENT_DATE
+            WHERE slot_date >= clinic_today()
             GROUP BY doctor_id, doctor_name
             ORDER BY doctor_name
         """)
@@ -400,7 +393,6 @@ def doctor_load_report(request):
 # ---- Task 11 - Amina: account security and the patient's contacts ----------------------
 
 # Log out on the SERVER: the token is deleted, so a copied token stops working too.
-# (Before, logout only removed the token from the browser; the token itself stayed valid forever.)
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def logout(request):

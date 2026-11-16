@@ -15,7 +15,6 @@ from .roles import ROLES
 # a visitor without login must get 401. The check does not touch the clinic tables
 # (they are created by the SQL files, not by Django), so only the denied cases are called here.
 LIMITS = {
-    '/api/admin-check/': {'admin'},
     '/api/admin/doctors/': {'admin'},
     '/api/specialties/': {'admin'},
     '/api/reports/doctor-load/': {'admin', 'manager'},
@@ -57,9 +56,6 @@ class RoleLimitsTests(TestCase):
             response = self.client_for(role).get('/api/me/')
             self.assertEqual(response.status_code, 200, role)
             self.assertEqual(response.data['role'], role)
-
-    def test_administrator_check_is_open_for_administrator(self):
-        self.assertEqual(self.client_for('admin').get('/api/admin-check/').status_code, 200)
 
 
 class CreateStaffTests(TestCase):

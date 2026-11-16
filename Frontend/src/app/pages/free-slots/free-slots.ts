@@ -110,7 +110,7 @@ export class FreeSlots implements OnInit, OnDestroy {
               this.errorMessage.set('');
             }),
             catchError(() => {
-              this.errorMessage.set('Не удалось загрузить свободные слоты.');
+              this.errorMessage.set('Could not load free slots.');
               return EMPTY;
             })
           )
@@ -141,13 +141,13 @@ export class FreeSlots implements OnInit, OnDestroy {
       next: () => {
         this.bookingSlotId.set(null);
         this.selectedSlotId.set(null);
-        this.successMessage.set('Запись создана и подтверждена. Вы увидите её в профиле.');
+        this.successMessage.set('Appointment booked. You can see it in your profile.');
         this.visitReason = '';
         this.refreshSlots();
       },
       error: (error) => {
         this.bookingSlotId.set(null);
-        this.errorMessage.set(error.error?.detail ?? 'Не удалось создать запись. Попробуйте ещё раз.');
+        this.errorMessage.set(error.error?.detail ?? 'Could not book the appointment. Please try again.');
       }
     });
   }

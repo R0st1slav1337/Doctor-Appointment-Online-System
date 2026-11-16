@@ -1,20 +1,23 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../environments/environment';
+
+const API = environment.apiUrl;
 
 @Injectable({ providedIn: 'root' })
 export class DoctorService {
   private http = inject(HttpClient);
 
   getDoctors() {
-    return this.http.get<any[]>('http://127.0.0.1:8000/api/doctors/');
+    return this.http.get<any[]>(`${API}/doctors/`);
   }
   getFreeSlots() {
-    return this.http.get<any[]>('http://127.0.0.1:8000/api/free-slots/');
+    return this.http.get<any[]>(`${API}/free-slots/`);
   }
 
   bookAppointment(slotId: number, reason: string) {
     return this.http.post<{ appointment_id: number; status: string; detail: string }>(
-      'http://127.0.0.1:8000/api/appointments/',
+      `${API}/appointments/`,
       { slot_id: slotId, reason }
     );
   }
