@@ -5,7 +5,7 @@ from .views import (
     phone_countries_list, specialties_list, admin_doctors, doctor_load_report,
     logout, change_password, my_profile, my_appointments,
     book_appointment, admin_appointments, cancel_my_appointment,
-    deactivate_doctor, reschedule_my_appointment,
+    deactivate_doctor, reschedule_my_appointment, respond_to_rebooking,
 )
 
 # Week 12 - Gulsezim
@@ -36,6 +36,7 @@ urlpatterns = [
     path('admin/doctors/', admin_doctors),
     path('admin/doctors/<int:doctor_id>/deactivate/', deactivate_doctor),
     path('me/appointments/reschedule/', reschedule_my_appointment),
+    path('me/appointments/rebooking/', respond_to_rebooking),
     path('reports/doctor-load/', doctor_load_report),
 
     # Week 12 - Gulsezim

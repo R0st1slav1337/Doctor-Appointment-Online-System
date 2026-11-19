@@ -137,7 +137,7 @@ BEGIN
   INSERT INTO results VALUES ('deactivation cancels the old booking',
     (SELECT status FROM appointments WHERE appointment_id = booked_id) = 'cancelled');
   INSERT INTO results VALUES ('deactivation moves the patient to another doctor, reason is kept',
-    EXISTS (SELECT 1 FROM appointments WHERE patient_id = 1 AND slot_id = new_slot AND status = 'booked' AND reason = 'test reason'));
+    EXISTS (SELECT 1 FROM appointments WHERE patient_id = 1 AND slot_id = new_slot AND status = 'pending' AND rebooking_status = 'pending' AND reason = 'test reason'));
   BEGIN
     PERFORM book_appointment(1, old_slot);
     INSERT INTO results VALUES ('inactive doctor cannot be booked', false);

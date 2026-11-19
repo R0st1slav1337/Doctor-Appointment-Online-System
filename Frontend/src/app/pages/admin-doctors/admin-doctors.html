@@ -55,8 +55,7 @@
 <table>
   <thead>
     <tr>
-      <th>ID</th><th>Name</th><th>Specialty</th><th>Email</th>
-      <th>Room</th><th>Fee, ₸</th><th>Status</th>
+    <th>ID</th><th>Name</th><th>Specialty</th><th>Email</th><th>Room</th><th>Fee, ₸</th><th>Status</th><th>Action</th>
     </tr>
   </thead>
   <tbody>
@@ -69,6 +68,14 @@
         <td>{{ d.room_number ?? '-' }}</td>
         <td>{{ d.consultation_fee_kzt }}</td>
         <td>{{ d.is_active ? 'active' : 'inactive' }}</td>
+        <td>
+          @if (d.is_active) {
+            <button type="button" class="cancel-button" [disabled]="deactivatingDoctorId() === d.doctor_id"
+              (click)="deactivateDoctor(d)">
+              {{ deactivatingDoctorId() === d.doctor_id ? 'Deactivating…' : 'Deactivate' }}
+            </button>
+          } @else { <span class="hint">Inactive</span> }
+        </td>
       </tr>
     }
   </tbody>
