@@ -168,6 +168,30 @@ CREATE TABLE doctor_unavailability (
         )
 );
 
+-- Week 12 - Gulsezim
+-- Doctor leave requests: vacation, sick leave and day off.
+-- Doctors send requests; administrator approves or rejects them.
+-- Approved leave is stored in doctor_unavailability.
+
+CREATE TABLE doctor_leave_requests (
+    request_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    doctor_id integer NOT NULL REFERENCES doctors(doctor_id),
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+
+    reason varchar(20) NOT NULL
+        CHECK (reason IN ('vacation', 'sick_leave', 'day_off')),
+
+    status varchar(12) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
+
+    created_at timestamptz NOT NULL DEFAULT now(),
+
+    CONSTRAINT doctor_leave_request_date_order
+        CHECK (end_date >= start_date)
+);
+
+
 
 CREATE TABLE appointments (
     appointment_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

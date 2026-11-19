@@ -1,3 +1,4 @@
+
 .error {
   color: #b42318;
 }
@@ -28,4 +29,121 @@ th, td {
   border-radius: 6px;
   padding: 0.35rem 0.6rem;
   cursor: pointer;
+}
+
+/* Week 12 - Gulsezim */
+/* Admin page: doctor vacation and sick leave approval. */
+
+.leave-requests-section {
+  margin-top: 36px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.leave-requests-section h2 {
+  color: #1e3a5f;
+  margin-bottom: 12px;
+}
+
+.leave-requests-section p {
+  color: #64748b;
+}
+
+.leave-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.leave-table-wrapper table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.leave-table-wrapper th {
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 600;
+}
+
+.leave-table-wrapper th,
+.leave-table-wrapper td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.leave-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.leave-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.leave-approve-button {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+  border-radius: 7px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.leave-reject-button {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+  border-radius: 7px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.leave-approve-button:hover:not(:disabled) {
+  background: #bbf7d0;
+}
+
+.leave-reject-button:hover:not(:disabled) {
+  background: #fecaca;
+}
+
+.leave-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .leave-requests-section {
+    padding: 14px;
+  }
+
+  .leave-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
