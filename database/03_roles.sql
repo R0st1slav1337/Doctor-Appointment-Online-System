@@ -1,6 +1,15 @@
 
--- Optional database roles (least privilege) for a real server. Change the passwords before real use!
--- Now the Django app connects as postgres (see settings.py). clinic_report is for analysts / managers.
+-- Database roles (least privilege). Change the passwords before real use!
+-- Week 12 - Amina: the Django app RUNS as clinic_app (DB_USER=clinic_app), not as the superuser postgres.
+--   clinic_app can read and write what the site needs, but cannot DELETE clinic data, DROP or ALTER tables.
+--   Even if someone found an SQL injection or stole the app's password, they could not wipe the database.
+--   "migrate" and "setup_roles" still run as postgres (they create tables); setup_roles then gives clinic_app
+--   the rights on the Django tables (logins, tokens) - see Backend/api/db_roles.py.
+-- Run order: 01, 02, 03, 04, then python manage.py migrate + setup_roles. If you re-run this file later,
+-- run "python manage.py setup_roles" again (the REVOKE below also removes the rights on the Django tables).
+-- Neon: create the role clinic_app in the Neon dashboard (it generates a strong password), then run this file;
+-- the CREATE ROLE below is skipped because the role already exists.
+-- clinic_report is for analysts / managers (read-only, no personal data).
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'clinic_app') THEN
@@ -36,3 +45,14 @@ GRANT SELECT ON v_doctor_load TO clinic_report;
 -- Week 12 - Gulsezim
 -- Allow inserting leave requests with the identity column.
 GRANT USAGE, SELECT ON SEQUENCE doctor_leave_requests_request_id_seq TO clinic_app;
+
+-- Week 12 - Amina: every table has an IDENTITY id, and an INSERT needs USAGE on its sequence
+-- (registration -> patients, booking -> appointments, new doctor -> doctors and weekly_schedules,
+-- generate_slots -> time_slots, doctor absence -> doctor_unavailability). Without this the INSERT fails.
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO clinic_app;
+
+-- Week 12 - Amina: say it explicitly - the app never deletes clinic data (cancel = status 'cancelled',
+-- doctors are deactivated, not deleted) and never changes the schema.
+REVOKE DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM clinic_app;
+-- 00_reset.sql gives everybody CREATE in the schema; the app and the reports must not create their own tables.
+REVOKE CREATE ON SCHEMA public FROM PUBLIC, clinic_app, clinic_report;

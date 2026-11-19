@@ -2,7 +2,6 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { AuthService } from '../../services/AuthService';
 import { PhoneCountry, PhoneService } from '../../services/PhoneService';
 import { environment } from '../../../environments/environment';
@@ -56,7 +55,6 @@ interface FreeSlot {
 export class Me implements OnInit {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
-  private router = inject(Router);
   phones = inject(PhoneService);
 
   profile = signal<Profile | null>(null);
@@ -111,8 +109,8 @@ export class Me implements OnInit {
       error: (error) => {
         this.profileLoading.set(false);
         if (error.status === 401) {
-          this.auth.clearSession();
-          this.router.navigate(['/login']);
+          // Week 12 - Amina: the auth interceptor already cleared the session and opened the login page
+          // with the "session expired" message - nothing else to do here
           return;
         }
         this.profileError.set(

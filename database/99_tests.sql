@@ -146,6 +146,37 @@ BEGIN
   END;
 END $$;
 
+-- Week 12 - Amina: the app runs as clinic_app (least privilege). Checked only if 03_roles.sql was run.
+DO $$
+DECLARE
+  delete_denied boolean := false;
+  drop_denied   boolean := false;
+  create_denied boolean := false;
+  book_ok       boolean := false;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'clinic_app') THEN
+    RAISE NOTICE 'clinic_app tests skipped: run 03_roles.sql first';
+    RETURN;
+  END IF;
+  SET LOCAL ROLE clinic_app;
+  BEGIN DELETE FROM appointments WHERE false; EXCEPTION WHEN insufficient_privilege THEN delete_denied := true; END;
+  BEGIN DROP TABLE patients;                  EXCEPTION WHEN insufficient_privilege THEN drop_denied := true; END;
+  BEGIN CREATE TABLE app_junk(id int);        EXCEPTION WHEN insufficient_privilege THEN create_denied := true; END;
+  BEGIN
+    PERFORM book_appointment(4, (SELECT min(slot_id) FROM v_free_slots), 'clinic_app test');
+    book_ok := true;
+  EXCEPTION WHEN OTHERS THEN book_ok := false;
+  END;
+  RESET ROLE;
+  INSERT INTO results VALUES ('clinic_app cannot DELETE clinic data', delete_denied);
+  INSERT INTO results VALUES ('clinic_app cannot DROP tables', drop_denied);
+  INSERT INTO results VALUES ('clinic_app cannot CREATE tables', create_denied);
+  INSERT INTO results VALUES ('clinic_app can book an appointment (INSERT + sequence)', book_ok);
+  INSERT INTO results VALUES ('clinic_app can use every id sequence',
+    NOT EXISTS (SELECT 1 FROM pg_sequences WHERE schemaname = 'public'
+                AND NOT has_sequence_privilege('clinic_app', schemaname || '.' || sequencename, 'USAGE')));
+END $$;
+
 SELECT CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END AS result, name FROM results ORDER BY ok, name;
 SELECT count(*) FILTER (WHERE ok) AS passed, count(*) FILTER (WHERE NOT ok) AS failed FROM results;
 ROLLBACK;

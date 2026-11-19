@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient, HttpInterceptorFn } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { CanActivateFn, Router } from '@angular/router';
-import { tap } from 'rxjs';
+import { catchError, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 const API = environment.apiUrl;
@@ -81,12 +81,27 @@ export class AuthService {
 }
 
 // Adds "Authorization: Token ..." to every request to our API, so later pages do not need to care about it.
+// Week 12 - Amina: if the server answers 401 to a request that HAD a token, the token has expired (24 hours)
+// or was deleted (log out on another device, password change). Then the session is cleared here and the
+// user goes to the login page with a message, instead of seeing broken pages.
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
   const token = localStorage.getItem('token');
-  if (token && req.url.startsWith(API)) {
+  const isOurApi = req.url.startsWith(API);
+  if (token && isOurApi && !req.headers.has('Authorization')) {
     req = req.clone({ setHeaders: { Authorization: `Token ${token}` } });
   }
-  return next(req);
+  return next(req).pipe(
+    catchError((err: HttpErrorResponse) => {
+      const isLogout = req.url.startsWith(`${API}/logout/`);
+      if (err.status === 401 && token && isOurApi && !isLogout) {
+        auth.clearSession();
+        router.navigate(['/login'], { queryParams: { expired: 1 } });
+      }
+      return throwError(() => err);
+    })
+  );
 };
 
 // Closes a page for everybody except the listed roles. The backend still checks the role too.
