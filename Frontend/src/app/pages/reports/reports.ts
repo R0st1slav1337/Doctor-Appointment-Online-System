@@ -33,7 +33,7 @@ export class Reports implements OnInit {
   ngOnInit(): void {
     this.http.get<LoadRow[]>(`${API}/reports/doctor-load/`).subscribe({
       next: (rows) => { this.rows.set(rows); this.loading.set(false); },
-      error: () => { this.errorMessage.set('Не удалось загрузить отчет. Попробуйте обновить страницу.'); this.loading.set(false); }
+      error: () => { this.errorMessage.set('Could not load the report. Please try again.'); this.loading.set(false); }
     });
   }
 
@@ -43,6 +43,6 @@ export class Reports implements OnInit {
 
   utilizationLabel(row: LoadRow): string {
     const load = this.percent(row);
-    return load >= 80 ? 'Высокая' : load >= 50 ? 'Средняя' : 'Свободная';
+    return load >= 80 ? 'High' : load >= 50 ? 'Moderate' : 'Available';
   }
 }

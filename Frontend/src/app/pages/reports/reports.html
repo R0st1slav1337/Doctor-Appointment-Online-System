@@ -1,11 +1,11 @@
 <main class="report-page">
   <header class="report-header">
     <div>
-      <p class="eyebrow">УПРАВЛЕНИЕ КЛИНИКОЙ</p>
-      <h1>Дашборд руководителя</h1>
-      <p class="subtitle">Загрузка расписания врачей, начиная с сегодняшнего дня.</p>
+      <p class="eyebrow">CLINIC MANAGEMENT</p>
+      <h1>Manager Dashboard</h1>
+      <p class="subtitle">Doctor schedule workload starting today.</p>
     </div>
-    <span class="live-badge"><span></span> Данные из расписания</span>
+    <span class="live-badge"><span></span> Schedule data</span>
   </header>
 
   @if (errorMessage()) {
@@ -13,35 +13,35 @@
   }
 
   @if (loading()) {
-    <div class="report-state">Загружаем показатели…</div>
+    <div class="report-state">Loading metrics…</div>
   } @else if (!errorMessage()) {
-    <section class="metric-grid" aria-label="Ключевые показатели">
+    <section class="metric-grid" aria-label="Key metrics">
       <article class="metric-card">
         <span class="metric-icon blue">◷</span>
-        <p>Записей</p>
+        <p>Booked appointments</p>
         <strong>{{ totalBooked() }}</strong>
-        <small>активные бронирования</small>
+        <small>active bookings</small>
       </article>
       <article class="metric-card">
         <span class="metric-icon violet">▦</span>
-        <p>Всего слотов</p>
+        <p>Total slots</p>
         <strong>{{ totalSlots() }}</strong>
-        <small>в расписании врачей</small>
+        <small>in doctors’ schedules</small>
       </article>
       <article class="metric-card">
         <span class="metric-icon green">↗</span>
-        <p>Средняя загрузка</p>
+        <p>Average workload</p>
         <strong>{{ averageLoad() }}<em>%</em></strong>
-        <small>занятые слоты от общего числа</small>
+        <small>booked slots as a share of all slots</small>
       </article>
       <article class="metric-card">
         <span class="metric-icon orange">★</span>
-        <p>Самая высокая загрузка</p>
+        <p>Highest workload</p>
         @if (busiestDoctor(); as busiest) {
           <strong class="leader-value">{{ percent(busiest) }}<em>%</em></strong>
           <small class="leader-name">{{ busiest.doctor_name }}</small>
         } @else {
-          <strong>—</strong><small>пока нет данных</small>
+          <strong>—</strong><small>No data yet</small>
         }
       </article>
     </section>
@@ -49,16 +49,16 @@
     <section class="report-panel">
       <div class="panel-heading">
         <div>
-          <h2>Загрузка по врачам</h2>
-          <p>Сравнение занятых слотов с доступной емкостью расписания</p>
+          <h2>Workload by doctor</h2>
+          <p>Booked slots compared with total schedule capacity</p>
         </div>
-        <span class="doctor-count">{{ rows().length }} врач(а)</span>
+        <span class="doctor-count">{{ rows().length }} doctors</span>
       </div>
 
       @if (rows().length) {
         <div class="table-scroll">
           <table>
-            <thead><tr><th>Врач</th><th>Записи</th><th>Слоты</th><th>Загрузка</th><th>Уровень</th></tr></thead>
+            <thead><tr><th>Doctor</th><th>Appointments</th><th>Slots</th><th>Workload</th><th>Level</th></tr></thead>
             <tbody>
               @for (r of rows(); track r.doctor_id) {
                 <tr>
@@ -75,9 +75,9 @@
           </table>
         </div>
       } @else {
-        <div class="report-state empty-state"><span>▤</span><b>Пока нет данных расписания</b><p>Когда появятся слоты, здесь отобразится загрузка врачей.</p></div>
+        <div class="report-state empty-state"><span>▤</span><b>No schedule data available</b><p>Doctor workload will appear here when schedule slots are available.</p></div>
       }
-      <footer class="panel-footnote">Показаны только агрегированные данные. Информация о пациентах не отображается.</footer>
+      <footer class="panel-footnote">Only aggregated data is shown. Patient information is not displayed.</footer>
     </section>
   }
 </main>
