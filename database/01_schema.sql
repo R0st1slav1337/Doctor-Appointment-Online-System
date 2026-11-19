@@ -174,7 +174,7 @@ CREATE TABLE appointments (
     patient_id     integer      NOT NULL REFERENCES patients(patient_id),
     slot_id        integer      NOT NULL REFERENCES time_slots(slot_id),
     status         varchar(15)  NOT NULL DEFAULT 'booked'
-                   CHECK (status IN ('booked', 'cancelled', 'completed')),
+                    CHECK (status IN ('booked', 'pending', 'completed', 'no_show', 'cancelled')),
     -- free text from the patient; up to 1000 characters (was varchar(255) - too short)
     reason         text         CHECK (reason IS NULL OR char_length(reason) <= 1000),
     created_at     timestamptz  NOT NULL DEFAULT now()
@@ -183,7 +183,7 @@ CREATE TABLE appointments (
 -- Core rule: one slot can have only ONE active appointment (no double booking).
 -- A cancelled appointment stays as history and the slot can be booked again.
 CREATE UNIQUE INDEX ux_one_active_booking_per_slot
-    ON appointments(slot_id) WHERE status IN ('booked', 'completed');
+    ON appointments(slot_id) WHERE status <> 'cancelled';
 
 -- Indexes for foreign keys and common searches
 CREATE INDEX ix_doctors_specialty     ON doctors(specialty_id);

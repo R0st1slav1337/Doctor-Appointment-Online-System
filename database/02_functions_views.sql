@@ -25,7 +25,7 @@ WHERE (t.slot_date + t.start_time) > clinic_now()
       SELECT 1
       FROM appointments a
       WHERE a.slot_id = t.slot_id
-        AND a.status IN ('booked', 'completed')
+            AND a.status <> 'cancelled'
   )
   AND NOT EXISTS (
       SELECT 1
@@ -79,7 +79,7 @@ BEGIN
         RAISE EXCEPTION 'Doctor is unavailable on this date'
             USING ERRCODE = 'P0001';
     END IF;
-    IF EXISTS (SELECT 1 FROM appointments WHERE slot_id = p_slot_id AND status IN ('booked','completed')) THEN
+    IF EXISTS (SELECT 1 FROM appointments WHERE slot_id = p_slot_id AND status <> 'cancelled') THEN
         RAISE EXCEPTION 'Slot % is already taken', p_slot_id USING ERRCODE = '23505';
     END IF;
     INSERT INTO appointments(patient_id, slot_id, reason)
@@ -296,7 +296,7 @@ BEGIN
               AND NOT EXISTS (
                   SELECT 1 FROM appointments existing
                   WHERE existing.slot_id = candidate.slot_id
-                    AND existing.status IN ('booked','completed')
+                    AND existing.status <> 'cancelled'
               )
             ORDER BY candidate.slot_date,
                      CASE WHEN candidate.slot_date = old_booking.slot_date THEN 0 ELSE 1 END,
