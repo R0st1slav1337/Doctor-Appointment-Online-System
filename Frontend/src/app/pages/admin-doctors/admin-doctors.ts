@@ -47,6 +47,7 @@ export class AdminDoctors implements OnInit {
   errorMessage = signal('');
   successMessage = signal('');
   loading = signal(false);
+  deactivatingDoctorId = signal<number | null>(null);
 
   fullName = '';
   email = '';
@@ -75,6 +76,25 @@ export class AdminDoctors implements OnInit {
     this.http.get<AdminAppointment[]>(`${API}/admin/appointments/`).subscribe({
       next: (list) => this.appointments.set(list),
       error: () => this.errorMessage.set('Failed to load appointments.')
+    });
+  }
+
+  deactivateDoctor(doctor: AdminDoctor) {
+    if (!doctor.is_active || !window.confirm(`Deactivate ${doctor.full_name}? Future appointments may be reassigned.`)) return;
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.deactivatingDoctorId.set(doctor.doctor_id);
+    this.http.post(`${API}/admin/doctors/${doctor.doctor_id}/deactivate/`, {}).subscribe({
+      next: () => {
+        this.deactivatingDoctorId.set(null);
+        this.successMessage.set(`${doctor.full_name} deactivated.`);
+        this.loadDoctors();
+        this.loadAppointments();
+      },
+      error: (err) => {
+        this.deactivatingDoctorId.set(null);
+        this.errorMessage.set(err.error?.detail ?? 'Failed to deactivate doctor.');
+      }
     });
   }
 
