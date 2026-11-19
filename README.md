@@ -58,41 +58,76 @@ ng serve
 ```
 Open http://localhost:4200 - you should see the list of doctors.
 
-## 4. Deploy (trial, free): Render + Neon
-The final defense runs on free hosting: the database on **Neon**, Django and Angular on **Render**.
-Local development does not change: all settings below are environment variables with local defaults.
+## 4. Deploy (Render + Neon)
+The deploy is maintained by **Rostislav**. Please do not change anything in the Render or Neon dashboards yourself.
 
-**Database (Neon, free plan).**
-1. Create a project on neon.tech (region close to us, e.g. Frankfurt). Copy host, database (`neondb`), user and password.
-2. Connect from DataGrip (SSL is required) and run `01`, `02`, `04` in order. Then `99_tests.sql` must end with `failed = 0`.
-   Least privilege on Neon: first create the role `clinic_app` in the Neon dashboard (Roles; Neon generates a strong
-   password - it rejects weak ones like `change_me_app`), then run `03_roles.sql` (it skips CREATE ROLE when the role
-   exists). After `migrate` + `setup_roles` (step 3, as the owner) set `DB_USER=clinic_app` and its password on Render.
-3. On your computer, point Django at Neon once and create the Django tables and users:
+| Part | Where | Address |
+|---|---|---|
+| Website (Angular) | Render, Static Site | https://online-doctor-appointment-web.onrender.com |
+| API (Django + gunicorn) | Render, Web Service | https://online-doctor-appointment-bwq8.onrender.com/api/ |
+| Database (PostgreSQL 17) | Neon, Frankfurt | not public, only the API connects to it |
+
+**How it works.** The browser loads the Angular site from Render. The site calls the API, and the API reads and writes
+all data (doctors, slots, appointments, users) in the Neon database. The API connects as the limited role `clinic_app`
+(see "Least privilege" above): it cannot delete clinic data or change tables. All settings and passwords are
+environment variables in the Render dashboard, never in the repository.
+
+**What updates by itself and what does not.**
+- Code: every merge to `main` rebuilds the website and the API on Render in 2-3 minutes. That is why we merge only green PRs.
+- Database: **not** automatic. If your PR changes a file in `database/` (new table, column, status, function),
+  write to Rostislav in the PR, and he will update the Neon database.
+- Also tell Rostislav if you add a Python package to `requirements.txt`, a new environment variable in `settings.py`,
+  or change how the frontend calls the API.
+
+**Good to know.**
+- Free plan: the API sleeps after 15 minutes without requests. The first request then takes up to a minute.
+  Open the site a few minutes before a demo.
+- The live site uses the demo logins from section 2. For the final defense they are replaced by real staff accounts.
+
+<details>
+<summary>Setup from scratch (Rostislav)</summary>
+
+**1. Neon database.** Project in Frankfurt, database `neondb`, owner `neondb_owner`. Connect from DataGrip with SSL
+(mode require). Roles must be created with SQL, not in the Neon dashboard: dashboard roles become members of
+`neon_superuser` and could DELETE everything. Neon also rejects weak passwords, so generate them with
+`python -c "import secrets; print(secrets.token_urlsafe(24))"`:
+```sql
+CREATE ROLE clinic_app LOGIN PASSWORD '<strong password 1>';
+CREATE ROLE clinic_report LOGIN PASSWORD '<strong password 2>';
+GRANT clinic_app TO neondb_owner;   -- lets 99_tests.sql check clinic_app with SET ROLE
 ```
-$env:DB_HOST="<neon host>"; $env:DB_NAME="neondb"; $env:DB_USER="<neon user>"; $env:DB_PASSWORD="<neon password>"; $env:DB_SSLMODE="require"
+Then run `01`, `02`, `03`, `04` as whole scripts (Script mode) and `99_tests.sql`: it must end with `failed = 0`.
+
+**2. Django tables and demo users** (as the owner, from your computer, in a separate terminal):
+```
+$env:DB_HOST="<neon host>"; $env:DB_NAME="neondb"; $env:DB_USER="neondb_owner"; $env:DB_PASSWORD="<owner password>"; $env:DB_SSLMODE="require"
 python manage.py migrate
 python manage.py setup_roles
 ```
-   Close this terminal afterwards so that `runserver` uses your local database again.
+The warning about `api` models and `makemigrations` is expected (`managed = False`): do not run `makemigrations`.
+Close the terminal afterwards so that `runserver` uses the local database again.
 
-**Backend (Render, Web Service, free).** Root directory `Backend`, build `pip install -r requirements.txt`,
-start `gunicorn config.wsgi:application`. Environment: `PYTHON_VERSION=3.12.7`, `DB_HOST`, `DB_NAME`, `DB_USER`,
-`DB_PASSWORD`, `DB_SSLMODE=require`, `DJANGO_SECRET_KEY` (random), `DJANGO_DEBUG=0`,
-`DJANGO_ALLOWED_HOSTS=<backend>.onrender.com`, `CORS_ALLOWED_ORIGINS=https://<frontend>.onrender.com`.
+**3. API: Render Web Service.** Root `Backend`, build `pip install -r requirements.txt`,
+start `gunicorn config.wsgi:application`, region Frankfurt. Environment: `PYTHON_VERSION=3.12.7`, `DB_HOST`,
+`DB_NAME=neondb`, `DB_USER=clinic_app`, `DB_PASSWORD=<strong password 1>`, `DB_SSLMODE=require`,
+`DJANGO_SECRET_KEY` (random), `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS=<api host>.onrender.com`,
+`CORS_ALLOWED_ORIGINS=https://<website host>.onrender.com`. Render may add a suffix to the name (`-bwq8`):
+use the real address.
 
-**Frontend (Render, Static Site, free).** Root directory `Frontend`, publish directory `dist/Frontend/browser`, build:
+**4. Website: Render Static Site.** Root `Frontend`, publish directory `dist/Frontend/browser`, build:
 ```
 npm ci && sed -i "s#http://127.0.0.1:8000/api#$API_URL#" src/environments/environment.ts && npx ng build
 ```
-Environment: `API_URL=https://<backend>.onrender.com/api`. Rewrite rule: `/*` to `/index.html` (Angular routes).
+Environment: `API_URL=https://<api host>.onrender.com/api`. Redirects/Rewrites: `/*` to `/index.html`, action Rewrite
+(otherwise refreshing `/me` gives 404).
 
-**Notes.**
-- Secrets are set only in the Render and Neon dashboards, never in the repository.
-- Every merge to `main` redeploys automatically, so merge only green PRs.
-- The free backend sleeps after 15 minutes without requests and takes up to a minute to wake up: open the site before the demo.
-- The schema changed? Recreate the Neon database (`00_reset.sql`, then the steps above).
-- Demo users from `setup_roles` have a public password. For the final defense create real staff with `create_staff`.
+**Database changed in a PR?** Small change (e.g. new grants in `03_roles.sql`): run only the changed file on Neon.
+Big change: run `00_reset.sql` on Neon (check twice that the console is on Neon!), then steps 1-2 again
+without CREATE ROLE (roles stay, they are not part of the schema).
+
+**Before the final defense:** recreate the database, replace demo users with real staff (`create_staff`),
+check that `99_tests.sql` gives `failed = 0`.
+</details>
 
 ## Task 10: who did what
 - Weekly doctor schedules with lunch break and slot generation (`weekly_schedules`, `generate_slots`) - Gulsezim
