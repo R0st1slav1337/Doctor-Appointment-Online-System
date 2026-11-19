@@ -1,5 +1,5 @@
 import re
-from datetime import date
+from datetime import date, datetime
 
 from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import make_password
@@ -487,7 +487,7 @@ def my_profile(request):
 def my_appointments(request):
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT a.appointment_id, a.status, a.reason, t.slot_date, t.start_time, t.end_time,
+            SELECT a.appointment_id, a.status, a.rebooking_status, a.reason, t.slot_date, t.start_time, t.end_time,
                    d.doctor_id, d.full_name AS doctor_name, s.name AS specialty, d.room_number
             FROM appointments a
             JOIN patients p    ON p.patient_id = a.patient_id
@@ -532,6 +532,48 @@ def cancel_my_appointment(request):
         'status': 'cancelled',
         'detail': 'Your appointment was cancelled.'
     })
+
+
+@api_view(['POST'])
+@role_required('patient')
+def respond_to_rebooking(request):
+    """Approve or decline only this patient's pending automatic reassignment."""
+    try:
+        appointment_id = int(request.data.get('appointment_id'))
+        if appointment_id <= 0:
+            raise ValueError()
+    except (ValueError, TypeError):
+        return Response({'detail': 'Choose a valid appointment.'}, status=400)
+    decision = request.data.get('decision')
+    if decision not in ('approve', 'decline'):
+        return Response({'detail': 'Decision must be approve or decline.'}, status=400)
+    patient = Patients.objects.filter(email=request.user.username).first()
+    if patient is None:
+        return Response({'detail': 'Patient profile was not found.'}, status=404)
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT a.status, a.rebooking_status, t.slot_date, t.start_time
+                              FROM appointments a JOIN time_slots t ON t.slot_id = a.slot_id
+                              WHERE a.appointment_id = %s AND a.patient_id = %s
+                              FOR UPDATE OF a""", [appointment_id, patient.patient_id])
+            row = cursor.fetchone()
+            if row is None:
+                return Response({'detail': 'Appointment not found.'}, status=404)
+            status_value, rebooking_status, slot_date, start_time = row
+            if status_value != 'pending' or rebooking_status != 'pending':
+                return Response({'detail': 'This appointment is not awaiting your decision.'}, status=409)
+            if timezone.now() >= timezone.make_aware(
+                    datetime.combine(slot_date, start_time),
+                    timezone.get_current_timezone()):
+                return Response({'detail': 'This appointment time has already passed.'}, status=409)
+            new_status = 'booked' if decision == 'approve' else 'cancelled'
+            new_rebooking = 'approved' if decision == 'approve' else 'declined'
+            cursor.execute("""UPDATE appointments SET status = %s, rebooking_status = %s
+                              WHERE appointment_id = %s""",
+                           [new_status, new_rebooking, appointment_id])
+    return Response({'appointment_id': appointment_id, 'status': new_status,
+                     'rebooking_status': new_rebooking,
+                     'detail': 'Rebooked appointment ' + new_rebooking + '.'})
 
 
 @api_view(['POST'])
