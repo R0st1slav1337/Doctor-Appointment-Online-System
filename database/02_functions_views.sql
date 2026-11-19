@@ -276,7 +276,7 @@ BEGIN
             FROM appointments a
             JOIN time_slots t ON t.slot_id = a.slot_id
             WHERE t.doctor_id = NEW.doctor_id
-              AND a.status = 'booked'
+              AND a.status IN ('booked', 'pending')
               AND (t.slot_date + t.start_time) > clinic_now()
             ORDER BY t.slot_date, t.start_time, a.appointment_id
             FOR UPDATE OF a
@@ -305,13 +305,14 @@ BEGIN
             LIMIT 1
             FOR UPDATE OF candidate SKIP LOCKED;
 
-            UPDATE appointments SET status = 'cancelled'
+            UPDATE appointments SET status = 'cancelled',
+                rebooking_status = CASE WHEN rebooking_status = 'pending' THEN 'declined' ELSE rebooking_status END
             WHERE appointment_id = old_booking.appointment_id;
 
             IF replacement_slot IS NOT NULL THEN
                 -- Insert in the same transaction: failure rolls back deactivation.
-                INSERT INTO appointments (patient_id, slot_id, status, reason)
-                VALUES (old_booking.patient_id, replacement_slot, 'booked', old_booking.reason);
+                INSERT INTO appointments (patient_id, slot_id, status, reason, rebooking_status)
+                VALUES (old_booking.patient_id, replacement_slot, 'pending', old_booking.reason, 'pending');
             END IF;
             -- No suitable slot: old booking remains cancelled, no invented replacement.
         END LOOP;

@@ -177,6 +177,8 @@ CREATE TABLE appointments (
                     CHECK (status IN ('booked', 'pending', 'completed', 'no_show', 'cancelled')),
     -- free text from the patient; up to 1000 characters (was varchar(255) - too short)
     reason         text         CHECK (reason IS NULL OR char_length(reason) <= 1000),
+    rebooking_status varchar(15) CHECK (rebooking_status IN ('pending', 'approved', 'declined')),
+    -- NULL = normal appointment; pending = automatically reassigned and awaiting patient approval.
     created_at     timestamptz  NOT NULL DEFAULT now()
 );
 
