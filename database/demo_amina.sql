@@ -58,3 +58,41 @@ SELECT table_name, column_name
 FROM information_schema.columns
 WHERE table_schema = 'public' AND column_name ILIKE '%password%'
   AND table_name NOT LIKE 'auth\_%';
+
+-- ===== Week 12 - Amina: security =====
+
+-- 12. The role the site runs as: a normal login role, not a superuser, cannot create databases or roles.
+SELECT rolname, rolsuper, rolcreatedb, rolcreaterole, rolcanlogin
+FROM pg_roles
+WHERE rolname IN ('postgres', 'clinic_app');
+
+-- 13. What clinic_app may do with each clinic table: no DELETE anywhere.
+SELECT c.relname AS table_name,
+       has_table_privilege('clinic_app', c.oid, 'SELECT') AS can_select,
+       has_table_privilege('clinic_app', c.oid, 'INSERT') AS can_insert,
+       has_table_privilege('clinic_app', c.oid, 'UPDATE') AS can_update,
+       has_table_privilege('clinic_app', c.oid, 'DELETE') AS can_delete
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname NOT LIKE 'auth%' AND c.relname NOT LIKE 'django%'
+ORDER BY c.relname;
+
+-- 14. Act as the site. The second query must show clinic_app.
+SET ROLE clinic_app;
+SELECT current_user;
+
+-- 15. ERROR expected: "permission denied for table appointments".
+-- (WHERE false: even if step 14 did not work, nothing would be deleted.)
+DELETE FROM appointments WHERE false;
+
+-- 16. ERROR expected: "permission denied for schema public" - the site cannot create (or drop) tables.
+CREATE TABLE demo_hack(id int);
+
+-- 17. Back to your own user. ALWAYS run this after 14-16.
+RESET ROLE;
+DROP TABLE IF EXISTS demo_hack;   -- only in case step 16 was run as postgres by mistake
+
+-- 18. Login tokens and their age: a token older than 24 hours is rejected and deleted by the server.
+SELECT u.username, t.created, now() - t.created AS age,
+       (now() - t.created) > interval '24 hours' AS expired
+FROM authtoken_token t JOIN auth_user u ON u.id = t.user_id
+ORDER BY t.created;

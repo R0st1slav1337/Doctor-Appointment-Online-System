@@ -37,16 +37,29 @@
           placeholder="Enter your password">
       </div>
 
+      @if (infoMessage()) {
+        <p class="info" role="status">
+          {{ infoMessage() }}
+        </p>
+      }
+
       @if (errorMessage()) {
         <p class="error" role="alert">
           {{ errorMessage() }}
         </p>
       }
 
+      <!-- Week 12 - Amina: login is blocked for a while after 5 wrong attempts per minute -->
+      @if (waitSeconds() > 0) {
+        <p class="error" role="alert">
+          Too many login attempts. For your security, try again in {{ waitSeconds() }} s.
+        </p>
+      }
+
       <button
         type="submit"
-        [disabled]="loading() || loginForm.invalid">
-        {{ loading() ? 'Logging in...' : 'Log in' }}
+        [disabled]="loading() || loginForm.invalid || waitSeconds() > 0">
+        {{ loading() ? 'Logging in...' : (waitSeconds() > 0 ? 'Try again in ' + waitSeconds() + ' s' : 'Log in') }}
       </button>
     </form>
 

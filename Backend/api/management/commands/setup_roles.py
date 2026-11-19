@@ -1,5 +1,6 @@
 from django.contrib.auth.models import Group, User
 from django.core.management.base import BaseCommand
+from api.db_roles import APP_ROLE, grant_django_tables
 from api.roles import ROLES
 
 # Development only: the same demo password for every demo user.
@@ -25,3 +26,8 @@ class Command(BaseCommand):
             user.groups.set([Group.objects.get(name=role)])
             self.stdout.write(f'{role:8} {email}')
         self.stdout.write(self.style.SUCCESS(f'Done. Password for all demo users: {DEMO_PASSWORD}'))
+        # Week 12 - Amina: rights of the limited app role on the Django tables (logins, tokens)
+        if grant_django_tables():
+            self.stdout.write(self.style.SUCCESS(f'Database role {APP_ROLE}: rights on the Django tables granted.'))
+        else:
+            self.stdout.write(f'Database role {APP_ROLE} not found - run database/03_roles.sql to use it.')

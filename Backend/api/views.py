@@ -18,6 +18,7 @@ from .models import Doctors, Patients, PhoneCountries, Specialties
 from .roles import get_role, role_required
 from .serializers import DoctorSerializer
 from .throttles import LoginThrottle, PasswordChangeThrottle, RegisterThrottle
+from .authentication import expires_at, issue_token
 
 # Public endpoints (doctors, free slots, login, register, phone countries) have @authentication_classes([]):
 # the token is not checked there. Without it, an old token left in the browser (for example after the
@@ -134,8 +135,9 @@ def login(request):
     user = authenticate(request, username=email, password=password)
     if user is None:
         return Response({'detail': 'Wrong email or password'}, status=401)
-    token, _ = Token.objects.get_or_create(user=user)
-    return Response({'token': token.key, 'email': user.username, 'role': get_role(user)})
+    token = issue_token(user)   # Week 12 - Amina: an expired token is replaced by a new one
+    return Response({'token': token.key, 'email': user.username, 'role': get_role(user),
+                     'expires_at': expires_at(token)})
 
 
 @api_view(['GET'])
@@ -246,7 +248,7 @@ def register(request):
     except IntegrityError as e:
         return Response({'detail': _db_error_message(e)}, status=400)
 
-    token, _ = Token.objects.get_or_create(user=user)
+    token = issue_token(user)
     return Response({'token': token.key, 'email': user.username, 'role': 'patient'}, status=201)
 
 # ---- Administrator: doctors ----------------------------------------------------------

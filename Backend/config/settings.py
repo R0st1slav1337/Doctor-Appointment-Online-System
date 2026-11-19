@@ -95,6 +95,12 @@ DATABASES = {
     }
 }
 
+# Week 12 - Amina: the login page reads Retry-After (seconds until the next login attempt is allowed)
+CORS_EXPOSE_HEADERS = ['Retry-After']
+
+# Week 12 - Amina: a login token is valid for this many hours, then the user has to log in again
+TOKEN_TTL_HOURS = int(os.environ.get('TOKEN_TTL_HOURS', '24'))
+
 CORS_ALLOWED_ORIGINS = os.environ.get(
     'CORS_ALLOWED_ORIGINS', 'http://localhost:4200,http://127.0.0.1:4200'
 ).split(',')
@@ -163,7 +169,8 @@ MAILERS = {
 # The role of the user is checked in every protected view by role_required (api/roles.py).
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
+        # Week 12 - Amina: the standard token check + expiry time (api/authentication.py)
+        'api.authentication.ExpiringTokenAuthentication',
     ],
     # Task 11 - Amina: limit of attempts per IP address (see api/throttles.py) against password guessing.
     # Over the limit the server answers 429 Too Many Requests.
