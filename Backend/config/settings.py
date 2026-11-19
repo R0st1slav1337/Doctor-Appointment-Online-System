@@ -90,6 +90,8 @@ DATABASES = {
         'PASSWORD': os.environ.get('DB_PASSWORD', ''),   # the same password as in DataGrip on your computer
         'HOST': os.environ.get('DB_HOST', 'localhost'),
         'PORT': os.environ.get('DB_PORT', '5432'),
+        # Cloud databases (Neon) need DB_SSLMODE=require; 'prefer' also works with a local PostgreSQL.
+        'OPTIONS': {'sslmode': os.environ.get('DB_SSLMODE', 'prefer')},
     }
 }
 
