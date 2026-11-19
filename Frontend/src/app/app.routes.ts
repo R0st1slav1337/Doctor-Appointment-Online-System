@@ -15,22 +15,25 @@ import { DoctorDashboard } from './pages/doctor-dashboard/doctor-dashboard';
 
 export const routes: Routes = [
   { path: '', component: Home, pathMatch: 'full' },
-  { path: 'free-slots', component: FreeSlots },
-  { path: 'login', component: Login },
-  { path: 'register', component: Register },
+  { path: 'free-slots', component: FreeSlots, title: 'Free Slots' },
+  { path: 'login', component: Login, title: 'Log in' },
+  { path: 'register', component: Register, title: 'Register' },
   {
     path: 'me',
     component: Me,
+    title: 'My Account',
     canActivate: [roleGuard('patient', 'doctor', 'admin', 'manager')]
   },
   {
     path: 'admin/doctors',
     component: AdminDoctors,
+    title: 'Manage Doctors',
     canActivate: [roleGuard('admin')]
   },
   {
     path: 'reports',
     component: Reports,
+    title: 'Reports',
     canActivate: [roleGuard('admin', 'manager')]
   },
 
@@ -39,6 +42,7 @@ export const routes: Routes = [
   {
     path: 'doctor/dashboard',
     component: DoctorDashboard,
+    title: 'Doctor Dashboard',
     canActivate: [roleGuard('doctor')]
   },
 
