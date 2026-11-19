@@ -1,26 +1,83 @@
-<h1>Reports</h1>
+<main class="report-page">
+  <header class="report-header">
+    <div>
+      <p class="eyebrow">УПРАВЛЕНИЕ КЛИНИКОЙ</p>
+      <h1>Дашборд руководителя</h1>
+      <p class="subtitle">Загрузка расписания врачей, начиная с сегодняшнего дня.</p>
+    </div>
+    <span class="live-badge"><span></span> Данные из расписания</span>
+  </header>
 
-<h2>Doctor load (from today)</h2>
-<p class="hint">Read-only report: only numbers, no patient data.</p>
+  @if (errorMessage()) {
+    <p class="report-error" role="alert">{{ errorMessage() }}</p>
+  }
 
-@if (errorMessage()) {
-  <p class="error">{{ errorMessage() }}</p>
-}
+  @if (loading()) {
+    <div class="report-state">Загружаем показатели…</div>
+  } @else if (!errorMessage()) {
+    <section class="metric-grid" aria-label="Ключевые показатели">
+      <article class="metric-card">
+        <span class="metric-icon blue">◷</span>
+        <p>Записей</p>
+        <strong>{{ totalBooked() }}</strong>
+        <small>активные бронирования</small>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon violet">▦</span>
+        <p>Всего слотов</p>
+        <strong>{{ totalSlots() }}</strong>
+        <small>в расписании врачей</small>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon green">↗</span>
+        <p>Средняя загрузка</p>
+        <strong>{{ averageLoad() }}<em>%</em></strong>
+        <small>занятые слоты от общего числа</small>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon orange">★</span>
+        <p>Самая высокая загрузка</p>
+        @if (busiestDoctor(); as busiest) {
+          <strong class="leader-value">{{ percent(busiest) }}<em>%</em></strong>
+          <small class="leader-name">{{ busiest.doctor_name }}</small>
+        } @else {
+          <strong>—</strong><small>пока нет данных</small>
+        }
+      </article>
+    </section>
 
-<table>
-  <thead>
-    <tr>
-      <th>Doctor</th><th>Booked</th><th>Total slots</th><th>Load</th>
-    </tr>
-  </thead>
-  <tbody>
-    @for (r of rows(); track r.doctor_id) {
-      <tr>
-        <td>{{ r.doctor_name }}</td>
-        <td>{{ r.booked_appointments }}</td>
-        <td>{{ r.total_slots }}</td>
-        <td>{{ percent(r) }}%</td>
-      </tr>
-    }
-  </tbody>
-</table>
+    <section class="report-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Загрузка по врачам</h2>
+          <p>Сравнение занятых слотов с доступной емкостью расписания</p>
+        </div>
+        <span class="doctor-count">{{ rows().length }} врач(а)</span>
+      </div>
+
+      @if (rows().length) {
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Врач</th><th>Записи</th><th>Слоты</th><th>Загрузка</th><th>Уровень</th></tr></thead>
+            <tbody>
+              @for (r of rows(); track r.doctor_id) {
+                <tr>
+                  <td><span class="doctor-avatar">{{ r.doctor_name.charAt(0) }}</span><span class="doctor-name">{{ r.doctor_name }}</span></td>
+                  <td class="number-cell">{{ r.booked_appointments }}</td>
+                  <td class="number-cell muted-cell">{{ r.total_slots }}</td>
+                  <td class="load-cell">
+                    <div class="load-line"><span class="load-track"><span [style.width.%]="percent(r)" [class.high-load]="percent(r) >= 80"></span></span><b>{{ percent(r) }}%</b></div>
+                  </td>
+                  <td><span class="load-status" [class.status-high]="percent(r) >= 80" [class.status-medium]="percent(r) >= 50 && percent(r) < 80">{{ utilizationLabel(r) }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="report-state empty-state"><span>▤</span><b>Пока нет данных расписания</b><p>Когда появятся слоты, здесь отобразится загрузка врачей.</p></div>
+      }
+      <footer class="panel-footnote">Показаны только агрегированные данные. Информация о пациентах не отображается.</footer>
+    </section>
+  }
+</main>
