@@ -27,6 +27,7 @@ interface Profile {
 interface Appointment {
   appointment_id: number;
   status: string;
+  rebooking_status: string | null;
   reason: string | null;
   slot_date: string;
   start_time: string;
@@ -65,6 +66,7 @@ export class Me implements OnInit {
   appointmentNotice = signal('');
   appointmentError = signal('');
   cancellingAppointmentId = signal<number | null>(null);
+  respondingRebookingId = signal<number | null>(null);
   // reschedule (only to another time of the same doctor)
   reschedulingId = signal<number | null>(null);
   rescheduleSlots = signal<FreeSlot[]>([]);
@@ -124,6 +126,24 @@ export class Me implements OnInit {
 
   private loadAppointments() {
     this.http.get<Appointment[]>(`${API}/me/appointments/`).subscribe((list) => this.appointments.set(list));
+  }
+
+  respondToRebooking(appointmentId: number, decision: 'approve' | 'decline') {
+    if (decision === 'decline' && !window.confirm('Decline this proposed appointment?')) return;
+    this.appointmentNotice.set('');
+    this.appointmentError.set('');
+    this.respondingRebookingId.set(appointmentId);
+    this.http.post<{ detail: string }>(`${API}/me/appointments/rebooking/`, { appointment_id: appointmentId, decision }).subscribe({
+      next: (result) => {
+        this.respondingRebookingId.set(null);
+        this.appointmentNotice.set(result.detail);
+        this.loadAppointments();
+      },
+      error: (err) => {
+        this.respondingRebookingId.set(null);
+        this.appointmentError.set(err.error?.detail ?? 'Could not save your decision.');
+      }
+    });
   }
 
   cancelAppointment(appointmentId: number) {
