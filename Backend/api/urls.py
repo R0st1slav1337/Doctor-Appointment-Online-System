@@ -1,9 +1,21 @@
+
 from django.urls import path
 from .views import (
     doctors_list, free_slots_list, login, me, register,
     phone_countries_list, specialties_list, admin_doctors, doctor_load_report,
     logout, change_password, my_profile, my_appointments,
-    book_appointment, admin_appointments, cancel_my_appointment, deactivate_doctor, reschedule_my_appointment, respond_to_rebooking,
+    book_appointment, admin_appointments, cancel_my_appointment,
+    deactivate_doctor, reschedule_my_appointment, respond_to_rebooking,
+)
+
+# Week 12 - Gulsezim
+# Doctor Dashboard: patients, appointment results and leave requests.
+from .doctor_dashboard import (
+    doctor_today,
+    doctor_mark_appointment,
+    doctor_leave,
+    admin_leave_requests,
+    admin_review_leave,
 )
 
 urlpatterns = [
@@ -26,4 +38,16 @@ urlpatterns = [
     path('me/appointments/reschedule/', reschedule_my_appointment),
     path('me/appointments/rebooking/', respond_to_rebooking),
     path('reports/doctor-load/', doctor_load_report),
+
+    # Week 12 - Gulsezim
+    # Doctor can see today's patients and update visit results.
+    path('doctor/today/', doctor_today),
+    path('doctor/appointments/mark/', doctor_mark_appointment),
+
+    # Doctor sends vacation or sick leave requests.
+    path('doctor/leave/', doctor_leave),
+
+    # Administrator approves or rejects doctor leave requests.
+    path('admin/leave/', admin_leave_requests),
+    path('admin/leave/review/', admin_review_leave),
 ]

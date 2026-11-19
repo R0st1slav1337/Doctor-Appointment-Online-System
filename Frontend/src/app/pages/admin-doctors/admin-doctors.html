@@ -1,3 +1,4 @@
+
 <h1>Manage doctors</h1>
 
 <h2>Add a doctor</h2>
@@ -54,7 +55,7 @@
 <table>
   <thead>
     <tr>
-      <th>ID</th><th>Name</th><th>Specialty</th><th>Email</th><th>Room</th><th>Fee, ₸</th><th>Status</th><th>Action</th>
+    <th>ID</th><th>Name</th><th>Specialty</th><th>Email</th><th>Room</th><th>Fee, ₸</th><th>Status</th><th>Action</th>
     </tr>
   </thead>
   <tbody>
@@ -86,19 +87,103 @@
 } @else {
   <table>
     <thead>
-      <tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Reason</th><th></th></tr>
+      <tr>
+        <th>Patient</th><th>Doctor</th><th>Date</th>
+        <th>Time</th><th>Reason</th><th></th>
+      </tr>
     </thead>
     <tbody>
       @for (a of appointments(); track a.appointment_id) {
         <tr>
           <td>{{ a.patient_name }}</td>
-          <td>{{ a.doctor_name }}<br><small>{{ a.specialty }}</small></td>
+          <td>
+            {{ a.doctor_name }}
+            <br><small>{{ a.specialty }}</small>
+          </td>
           <td>{{ a.slot_date }}</td>
           <td>{{ a.start_time.slice(0, 5) }}–{{ a.end_time.slice(0, 5) }}</td>
           <td>{{ a.reason || '—' }}</td>
-          <td><button type="button" class="cancel-button" (click)="cancelAppointment(a.appointment_id)">Cancel</button></td>
+          <td>
+            <button
+              type="button"
+              class="cancel-button"
+              (click)="cancelAppointment(a.appointment_id)">
+              Cancel
+            </button>
+          </td>
         </tr>
       }
     </tbody>
   </table>
 }
+
+<!-- Week 12 - Gulsezim -->
+<!-- Admin can approve or reject doctor vacation and sick leave requests. -->
+
+<section class="leave-requests-section">
+  <h2>Doctor Leave Requests</h2>
+  <p>Review vacation, sick leave and day-off requests from doctors.</p>
+
+  @if (leaveLoading()) {
+    <p>Loading leave requests...</p>
+  } @else if (leaveRequests().length === 0) {
+    <p>No leave requests yet.</p>
+  } @else {
+    <div class="leave-table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Doctor</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (leave of leaveRequests(); track leave.request_id) {
+            <tr>
+              <td>{{ leave.doctor_name }}</td>
+              <td>{{ leave.start_date }}</td>
+              <td>{{ leave.end_date }}</td>
+              <td>{{ leave.reason }}</td>
+              <td>
+                <span
+                  class="leave-status"
+                  [class.status-pending]="leave.status === 'pending'"
+                  [class.status-approved]="leave.status === 'approved'"
+                  [class.status-rejected]="leave.status === 'rejected'">
+                  {{ leave.status }}
+                </span>
+              </td>
+              <td>
+                @if (leave.status === 'pending') {
+                  <div class="leave-actions">
+                    <button
+                      type="button"
+                      class="leave-approve-button"
+                      [disabled]="reviewingLeaveId() !== null"
+                      (click)="reviewLeave(leave.request_id, 'approved')">
+                      Approve
+                    </button>
+
+                    <button
+                      type="button"
+                      class="leave-reject-button"
+                      [disabled]="reviewingLeaveId() !== null"
+                      (click)="reviewLeave(leave.request_id, 'rejected')">
+                      Reject
+                    </button>
+                  </div>
+                } @else {
+                  <span>Reviewed</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

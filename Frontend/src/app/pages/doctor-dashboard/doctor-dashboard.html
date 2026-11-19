@@ -1,0 +1,176 @@
+
+<!-- Week 12 - Gulsezim -->
+<!-- Doctor Dashboard: today's patients and appointment results. -->
+<!-- Doctors can request vacation, sick leave or a day off. -->
+
+<section class="doctor-dashboard">
+  <header class="dashboard-header">
+    <h1>Doctor Dashboard</h1>
+    <p>Welcome, {{ doctorName() || 'Doctor' }}!</p>
+    <p>Today: {{ today }}</p>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert error" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  <!-- Week 12 - Gulsezim: today's patient list -->
+  <section class="dashboard-card">
+    <h2>Today's Patients</h2>
+
+    @if (appointments().length === 0) {
+      <p class="empty-message">
+        No appointments scheduled for today.
+      </p>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Patient</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (visit of appointments(); track visit.appointment_id) {
+              <tr>
+                <td>{{ visit.start_time }}</td>
+                <td>{{ visit.patient_name }}</td>
+                <td>{{ visit.reason || 'Not provided' }}</td>
+                <td>
+                  <span class="status">
+                    {{ visit.status }}
+                  </span>
+                </td>
+                <td>
+                  @if (visit.status === 'booked') {
+                    <div class="action-buttons">
+                      <button
+                        type="button"
+                        class="btn-completed"
+                        [disabled]="busy()"
+                        (click)="mark(visit.appointment_id, 'completed')">
+                        Completed
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn-no-show"
+                        [disabled]="busy()"
+                        (click)="mark(visit.appointment_id, 'no_show')">
+                        No-show
+                      </button>
+                    </div>
+                  } @else {
+                    <span>Updated</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- Week 12 - Gulsezim: doctor absence request -->
+  <section class="dashboard-card">
+    <h2>Request Time Off</h2>
+    <p>Send your vacation or sick leave request to the administrator.</p>
+
+    <form (ngSubmit)="requestLeave()">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="start-date">Start Date</label>
+          <input
+            id="start-date"
+            type="date"
+            name="startDate"
+            [(ngModel)]="startDate"
+            [min]="today"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label for="end-date">End Date</label>
+          <input
+            id="end-date"
+            type="date"
+            name="endDate"
+            [(ngModel)]="endDate"
+            [min]="startDate || today"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label for="leave-reason">Reason</label>
+          <select
+            id="leave-reason"
+            name="reason"
+            [(ngModel)]="reason">
+            <option value="vacation">Vacation</option>
+            <option value="sick_leave">Sick Leave</option>
+            <option value="day_off">Day Off</option>
+          </select>
+        </div>
+      </div>
+
+      <button
+        class="btn-submit"
+        type="submit"
+        [disabled]="busy()">
+        Send Request
+      </button>
+    </form>
+  </section>
+
+  <!-- Week 12 - Gulsezim: leave request history -->
+  <section class="dashboard-card">
+    <h2>My Leave Requests</h2>
+
+    @if (leaveRequests().length === 0) {
+      <p class="empty-message">
+        No leave requests yet.
+      </p>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Start</th>
+              <th>End</th>
+              <th>Reason</th>
+              <th>Approval Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (leave of leaveRequests(); track leave.request_id) {
+              <tr>
+                <td>{{ leave.start_date }}</td>
+                <td>{{ leave.end_date }}</td>
+                <td>{{ leave.reason }}</td>
+                <td>
+                  <span class="status">
+                    {{ leave.status }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>

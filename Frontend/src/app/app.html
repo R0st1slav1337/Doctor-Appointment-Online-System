@@ -1,24 +1,47 @@
+
 <nav class="app-nav" aria-label="Main navigation">
   <a class="brand" routerLink="/" aria-label="Clinic home">
     <span class="brand-mark">+</span>
     <span>ClinicCare</span>
   </a>
+
   <div class="nav-links">
     <a class="nav-link" routerLink="/">Doctors</a>
     <a class="nav-link" routerLink="/free-slots">Free Slots</a>
+
+    <!-- Week 12 - Gulsezim -->
+    <!-- Show Doctor Dashboard link only to logged-in doctors. -->
+    @if (auth.isLoggedIn() && auth.role() === 'doctor') {
+      <a class="nav-link" routerLink="/doctor/dashboard">
+        Doctor Dashboard
+      </a>
+    }
   </div>
+
   @if (auth.isLoggedIn()) {
     <div class="nav-actions">
       <a class="nav-link" routerLink="/me">Profile</a>
-    <!-- Links are shown by role for convenience only. The real protection is on the server (role_required). -->
-    @if (auth.role() === 'admin') {
-        <a class="nav-link" routerLink="/admin/doctors">Manage doctors</a>
-    }
-    @if (auth.role() === 'admin' || auth.role() === 'manager') {
+
+      <!-- Links are shown by role for convenience only.
+           The real protection is on the server (role_required). -->
+      @if (auth.role() === 'admin') {
+        <a class="nav-link" routerLink="/admin/doctors">
+          Manage doctors
+        </a>
+      }
+
+      @if (auth.role() === 'admin' || auth.role() === 'manager') {
         <a class="nav-link" routerLink="/reports">Reports</a>
-    }
-      <span class="user">{{ auth.email() }} <span class="role">{{ auth.role() }}</span></span>
-      <button class="nav-button" type="button" (click)="logout()">Log out</button>
+      }
+
+      <span class="user">
+        {{ auth.email() }}
+        <span class="role">{{ auth.role() }}</span>
+      </span>
+
+      <button class="nav-button" type="button" (click)="logout()">
+        Log out
+      </button>
     </div>
   } @else {
     <div class="nav-actions">
@@ -27,4 +50,5 @@
     </div>
   }
 </nav>
+
 <router-outlet />
