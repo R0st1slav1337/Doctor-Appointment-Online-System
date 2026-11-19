@@ -51,6 +51,40 @@ ng serve
 ```
 Open http://localhost:4200 - you should see the list of doctors.
 
+## 4. Deploy (trial, free): Render + Neon
+The final defense runs on free hosting: the database on **Neon**, Django and Angular on **Render**.
+Local development does not change: all settings below are environment variables with local defaults.
+
+**Database (Neon, free plan).**
+1. Create a project on neon.tech (region close to us, e.g. Frankfurt). Copy host, database (`neondb`), user and password.
+2. Connect from DataGrip (SSL is required) and run `01`, `02`, `04` in order. Then `99_tests.sql` must end with `failed = 0`.
+   `03_roles.sql` is skipped: the app connects as the database owner, and Neon rejects weak role passwords like `change_me_app`.
+3. On your computer, point Django at Neon once and create the Django tables and users:
+```
+$env:DB_HOST="<neon host>"; $env:DB_NAME="neondb"; $env:DB_USER="<neon user>"; $env:DB_PASSWORD="<neon password>"; $env:DB_SSLMODE="require"
+python manage.py migrate
+python manage.py setup_roles
+```
+   Close this terminal afterwards so that `runserver` uses your local database again.
+
+**Backend (Render, Web Service, free).** Root directory `Backend`, build `pip install -r requirements.txt`,
+start `gunicorn config.wsgi:application`. Environment: `PYTHON_VERSION=3.12.7`, `DB_HOST`, `DB_NAME`, `DB_USER`,
+`DB_PASSWORD`, `DB_SSLMODE=require`, `DJANGO_SECRET_KEY` (random), `DJANGO_DEBUG=0`,
+`DJANGO_ALLOWED_HOSTS=<backend>.onrender.com`, `CORS_ALLOWED_ORIGINS=https://<frontend>.onrender.com`.
+
+**Frontend (Render, Static Site, free).** Root directory `Frontend`, publish directory `dist/Frontend/browser`, build:
+```
+npm ci && sed -i "s#http://127.0.0.1:8000/api#$API_URL#" src/environments/environment.ts && npx ng build
+```
+Environment: `API_URL=https://<backend>.onrender.com/api`. Rewrite rule: `/*` to `/index.html` (Angular routes).
+
+**Notes.**
+- Secrets are set only in the Render and Neon dashboards, never in the repository.
+- Every merge to `main` redeploys automatically, so merge only green PRs.
+- The free backend sleeps after 15 minutes without requests and takes up to a minute to wake up: open the site before the demo.
+- The schema changed? Recreate the Neon database (`00_reset.sql`, then the steps above).
+- Demo users from `setup_roles` have a public password. For the final defense create real staff with `create_staff`.
+
 ## Task 10: who did what
 - Weekly doctor schedules with lunch break and slot generation (`weekly_schedules`, `generate_slots`) - Gulsezim
 - Doctor deactivation with automatic rebooking - Zhanerke
