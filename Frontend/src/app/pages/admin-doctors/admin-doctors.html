@@ -69,17 +69,143 @@
         <td>{{ d.consultation_fee_kzt }}</td>
         <td>{{ d.is_active ? 'active' : 'inactive' }}</td>
         <td>
+          <button type="button" class="edit-button" (click)="startEdit(d)">Edit</button>
           @if (d.is_active) {
             <button type="button" class="cancel-button" [disabled]="deactivatingDoctorId() === d.doctor_id"
               (click)="deactivateDoctor(d)">
               {{ deactivatingDoctorId() === d.doctor_id ? 'Deactivating…' : 'Deactivate' }}
             </button>
-          } @else { <span class="hint">Inactive</span> }
+          } @else { 
+            <button type="button" class="leave-approve-button" [disabled]="activatingDoctorId() === d.doctor_id"
+              (click)="activateDoctor(d)">
+              {{ activatingDoctorId() === d.doctor_id ? 'Activating…' : 'Activate' }}
+            </button>
+           }
         </td>
       </tr>
     }
   </tbody>
 </table>
+
+<!-- Week 13 - Rostislav: edit doctor profile -->
+@if (editingDoctor(); as doctor) {
+  <section class="edit-section">
+    <h2>Edit doctor #{{ doctor.doctor_id }}</h2>
+    <p class="hint">Login: {{ doctor.email }} (cannot be changed)</p>
+    <form (ngSubmit)="saveEdit()">
+      <p>
+        <label>Full name<br>
+          <input name="edit_full_name" [(ngModel)]="editFullName" maxlength="120" required>
+        </label>
+      </p>
+      <p>
+        <label>Specialty<br>
+          <select name="edit_specialty_id" [(ngModel)]="editSpecialtyId" required>
+            @for (s of specialties(); track s.specialty_id) {
+              <option [ngValue]="s.specialty_id">{{ s.name }}</option>
+            }
+          </select>
+        </label>
+      </p>
+      <p>
+        <label>Room number (optional)<br>
+          <input name="edit_room" [(ngModel)]="editRoom" maxlength="10">
+        </label>
+      </p>
+      <p>
+        <label>Consultation fee, KZT<br>
+          <input type="number" name="edit_fee" [(ngModel)]="editFee" min="0" max="200000" required>
+        </label>
+      </p>
+      @if (editError()) {
+        <p class="error">{{ editError() }}</p>
+      }
+      <button type="submit" [disabled]="editSaving()">{{ editSaving() ? 'Saving…' : 'Save changes' }}</button>
+      <button type="button" class="edit-button" (click)="cancelEdit()">Cancel</button>
+    </form>
+  </section>
+}
+
+<!-- Week 13 - Rostislav: book an appointment for a patient -->
+<section class="edit-section book-section">
+  <h2>Book for a patient</h2>
+
+  @if (!selectedPatient()) {
+    <form (ngSubmit)="searchPatients()">
+      <label>Find a patient (name, email or phone)<br>
+        <input name="patient_query" [(ngModel)]="patientQuery" minlength="2" required>
+      </label>
+      <button type="submit" [disabled]="searchingPatients()">
+        {{ searchingPatients() ? 'Searching…' : 'Search' }}
+      </button>
+    </form>
+
+    @if (patientResults().length > 0) {
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Birth date</th><th></th></tr></thead>
+        <tbody>
+          @for (p of patientResults(); track p.patient_id) {
+            <tr>
+              <td>{{ p.full_name }}</td>
+              <td>{{ p.email }}</td>
+              <td>{{ p.phone }}</td>
+              <td>{{ p.birth_date }}</td>
+              <td><button type="button" class="edit-button" (click)="choosePatient(p)">Choose</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  } @else {
+    <p>
+      Patient: <strong>{{ selectedPatient()!.full_name }}</strong>
+      <span class="hint">({{ selectedPatient()!.email }}, {{ selectedPatient()!.phone }})</span>
+      <button type="button" class="edit-button" (click)="resetBooking()">Change patient</button>
+    </p>
+
+    <form (ngSubmit)="bookForPatient()">
+      <p>
+        <label>Doctor<br>
+          <select name="book_doctor" [(ngModel)]="bookDoctorId" (ngModelChange)="bookSlotId = null" required>
+            <option [ngValue]="null" disabled>Choose a doctor</option>
+            @for (d of bookDoctors(); track d.doctor_id) {
+              <option [ngValue]="d.doctor_id">{{ d.label }}</option>
+            }
+          </select>
+        </label>
+      </p>
+      @if (bookDoctorId !== null) {
+        <p>
+          <label>Time<br>
+            <select name="book_slot" [(ngModel)]="bookSlotId" required>
+              <option [ngValue]="null" disabled>Choose a time</option>
+              @for (s of slotsOfBookDoctor(); track s.slot_id) {
+                <option [ngValue]="s.slot_id">
+                  {{ s.slot_date }} {{ s.start_time.slice(0, 5) }}–{{ s.end_time.slice(0, 5) }}
+                </option>
+              }
+            </select>
+          </label>
+        </p>
+      }
+      <p>
+        <label>Reason for the visit (optional)<br>
+          <textarea name="book_reason" [(ngModel)]="bookReason" maxlength="1000" rows="3"></textarea>
+        </label>
+      </p>
+      <button type="submit" [disabled]="bookSlotId === null || booking()">
+        {{ booking() ? 'Booking…' : 'Book appointment' }}
+      </button>
+    </form>
+  }
+
+  @if (bookError()) {
+    <p class="error">{{ bookError() }}</p>
+  }
+  @if (bookSuccess()) {
+    <p class="success">{{ bookSuccess() }}</p>
+  }
+</section>
 
 <h2>Active appointments</h2>
 @if (appointments().length === 0) {
@@ -104,6 +230,11 @@
           <td>{{ a.start_time.slice(0, 5) }}–{{ a.end_time.slice(0, 5) }}</td>
           <td>{{ a.reason || '—' }}</td>
           <td>
+            <button type="button" class="edit-button"
+              [disabled]="reschedulingId() === a.appointment_id"
+              (click)="startReschedule(a)">
+              Reschedule
+            </button>
             <button
               type="button"
               class="cancel-button"
@@ -112,6 +243,38 @@
             </button>
           </td>
         </tr>
+        @if (reschedulingId() === a.appointment_id) {
+          <tr>
+            <td colspan="6">
+              @if (rescheduleLoading()) {
+                <span class="hint">Loading free times…</span>
+              } @else if (rescheduleGroups().length === 0) {
+                <span class="hint">No free times for {{ a.specialty }} in the next two weeks.</span>
+                <button type="button" class="edit-button" (click)="closeReschedule()">Close</button>
+              } @else {
+                <label>New time ({{ a.specialty }}):
+                  <select [(ngModel)]="newSlotId" name="new_slot_{{ a.appointment_id }}">
+                    <option [ngValue]="null" disabled>Choose a doctor and time</option>
+                    @for (g of rescheduleGroups(); track g.doctor_id) {
+                      <optgroup [label]="g.doctor_name + (g.doctor_id === a.doctor_id ? ' (current doctor)' : '')">
+                        @for (s of g.slots; track s.slot_id) {
+                          <option [ngValue]="s.slot_id">
+                            {{ s.slot_date }} {{ s.start_time.slice(0, 5) }}–{{ s.end_time.slice(0, 5) }}
+                          </option>
+                        }
+                      </optgroup>
+                    }
+                  </select>
+                </label>
+                <button type="button" [disabled]="newSlotId === null || savingReschedule()"
+                  (click)="confirmReschedule(a.appointment_id)">
+                  {{ savingReschedule() ? 'Saving…' : 'Confirm' }}
+                </button>
+                <button type="button" class="edit-button" (click)="closeReschedule()">Close</button>
+              }
+            </td>
+          </tr>
+        }
       }
     </tbody>
   </table>

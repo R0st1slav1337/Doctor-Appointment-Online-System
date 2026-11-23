@@ -54,6 +54,8 @@ export class Login implements OnInit, OnDestroy {
         this.loading.set(false);
         if (err.status === 401) {
           this.errorMessage.set('Invalid email or password.');
+        } else if (err.status === 403) {
+          this.errorMessage.set(err.error?.detail ?? 'Your account is deactivated.');
         } else if (err.status === 429) {
           this.startWait(this.retryAfter(err));
         } else {

@@ -148,6 +148,10 @@ check that `99_tests.sql` gives `failed = 0`.
 - Access tests `api/test_access.py`: 401/403 for every protected endpoint, and on the real schema a patient/doctor
   cannot cancel, move, confirm, read or close somebody else's appointment
 
+## Week 13: who did what
+- Administrator part: booking for a patient, rescheduling any appointment (same doctor or same specialty),
+  editing the doctor profile, reactivating doctors, login block for deactivated doctors - Rostislav
+
 ## Rules
 - Do not commit passwords. Use `$env:DB_PASSWORD`.
 - Models use `managed = False`: the database is created by the SQL files in `database/`, not by Django.

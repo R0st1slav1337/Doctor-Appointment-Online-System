@@ -1,8 +1,8 @@
 # Roles
 
 Based on our Task 7 document.
-> The tables below are the design from Task 7. Not implemented yet: booking by the administrator for a patient,
-> the log of every change, confirmation and reminder messages. The doctor's own list of patients is in progress.
+> The tables below are the design from Task 7. Not implemented yet: the log of every change,
+> confirmation and reminder messages.
 
 | Role | What they do in the system |
 |---|---|
@@ -18,11 +18,12 @@ Based on our Task 7 document.
 | See doctors and free slots | yes | yes | yes | yes | yes |
 | Register an account | yes | - | - | - | - |
 | Book an appointment | - | yes | - | yes (for a patient) | - |
-| Cancel or reschedule an appointment | - | own only | - | any | - |
+| Cancel or reschedule an appointment | - | own only (same doctor) | - | any (same doctor or another doctor of the same specialty) | - |
 | See appointments | - | own | own patients | all | statistics only |
 | See the reason note | - | own | own patients | yes | no |
 | Edit doctor schedule | - | - | own hours | yes | - |
 | Create or deactivate doctors | - | - | - | yes | - |
+| Edit doctor profile, reactivate doctors | - | - | - | yes | - |
 | See reports | - | - | - | yes | yes |
 
 Rules:
@@ -44,3 +45,9 @@ Limits (checked in the backend on every request, covered by `python manage.py te
 - Patient, doctor and manager cannot use administrator functions (403); a visitor without login gets 401.
 - Manager is read-only: sees the doctor load report (numbers only, no patient data and no reasons for the visit) and nothing that changes data.
 - The role is assigned only by the server: a registration request with a `role` field is ignored.
+- A deactivated doctor cannot log in, and the open sessions are closed at deactivation. After reactivation
+  the doctor can log in again and gets free slots for the next 14 days. Appointments cancelled at
+  deactivation are not restored.
+- The administrator edits the doctor card (name, specialty, room, fee); the email is the login and cannot be changed.
+- The administrator books for a patient and moves appointments through the same database functions as the patient
+  (`book_appointment`, `reschedule_appointment`), so all checks (past time, taken slot, doctor on leave) are the same.
