@@ -1,134 +1,52 @@
-section {
-  margin-bottom: 2rem;
-  max-width: 56rem;
-}
+/* My Profile page. Cards, tables, buttons and badges come from the shared ui- classes in src/styles.css. */
 
-.contacts {
-  display: grid;
-  grid-template-columns: 9rem 1fr;
-  gap: 0.5rem 1rem;
-}
-
-.contacts dt {
-  color: #667085;
-}
-
-.contacts dd {
-  margin: 0;
+:host {
+  display: block;
 }
 
 .flag {
   font-size: 1.1rem;
 }
 
+.ok {
+  margin-left: 6px;
+  color: #067647;
+  font-size: 13px;
+}
+
 .phone-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
   align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.phone-input {
+  width: 11rem;
 }
 
 .dial {
   font-weight: 600;
 }
 
-table {
-  border-collapse: collapse;
-  width: 100%;
+.phone-error {
+  margin: 8px 0 0;
 }
 
-th,
-td {
-  border-bottom: 1px solid #eaecf0;
-  padding: 0.5rem;
-  text-align: left;
-  vertical-align: top;
+.alerts-body {
+  padding-bottom: 0;
 }
 
-/* the reason can be up to 1000 characters: keep the line breaks and wrap long text */
-td.reason {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-width: 24rem;
-}
-
-tr.cancelled {
-  color: #98a2b3;
+.password-card {
+  max-width: 34rem;
 }
 
 .password-form {
   display: grid;
-  gap: 0.6rem;
-  max-width: 20rem;
+  gap: 14px;
 }
 
-.password-form button {
-  justify-self: start;
-}
-
-.password-form label {
-  display: grid;
-  gap: 0.2rem;
-}
-
-.muted {
-  color: #667085;
-}
-
-.ok {
-  color: #067647;
-}
-
-.error {
-  color: #b42318;
-}
-
-button.link {
-  background: none;
-  border: none;
-  color: #175cd3;
-  cursor: pointer;
-  padding: 0 0.4rem;
-}
-
-.cancel-appointment {
-  padding: 0.4rem 0.65rem;
-  color: #b42318;
-  background: #fff0f0;
-  border: 1px solid #f1b4b0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.cancel-appointment:disabled {
-  cursor: wait;
-  opacity: 0.65;
-}
-
-.actions {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-
-.reschedule-appointment {
-  padding: 0.4rem 0.65rem;
-  color: #1d4ed8;
-  background: #eff4ff;
-  border: 1px solid #b6c8f5;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.reschedule-appointment:disabled {
-  opacity: 0.65;
-  cursor: default;
-}
-
-.reschedule-row td {
-  background: #f8fafc;
-}
-
-.reschedule-row select {
-  margin: 0 0.5rem;
+.password-form .ui-alert {
+  margin: 0;
 }

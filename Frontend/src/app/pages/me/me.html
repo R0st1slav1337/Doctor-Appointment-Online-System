@@ -1,159 +1,234 @@
-<h1>My Profile</h1>
+<main class="ui-page">
+  <header class="ui-page-header">
+    <p class="ui-eyebrow">MY ACCOUNT</p>
+    <h1>My Profile</h1>
+    <p class="ui-subtitle">Your account, contacts and appointments.</p>
+  </header>
 
-@if (profileLoading()) {
-  <p class="muted" role="status">Loading your profile…</p>
-}
-@if (profileError()) {
-  <p class="error" role="alert">{{ profileError() }}</p>
-  <button type="button" (click)="loadProfile()">Retry</button>
-}
-
-@if (profile(); as p) {
-  <section>
-    <h2>Account</h2>
-    <p>Email (login): {{ p.email }}</p>
-    <p>Role: {{ p.role }}</p>
-    @if (p.doctor; as d) {
-      <p>{{ d.full_name }} &middot; {{ d.specialty }}{{ d.room_number ? ' · room ' + d.room_number : '' }}</p>
-    }
-  </section>
-
-  @if (contacts(); as c) {
-    <section>
-      <h2>Contacts</h2>
-      <dl class="contacts">
-        <dt>Full name</dt>
-        <dd>{{ c.full_name }}</dd>
-        <dt>Email</dt>
-        <dd>{{ c.email }}</dd>
-        <dt>Phone</dt>
-        <dd>
-          @if (!editingPhone()) {
-            <span class="flag">{{ phones.flag(c.phone_country.country_code) }}</span>
-            {{ phoneText(c) }} <span class="muted">({{ c.phone_country.name }})</span>
-            <button type="button" class="link" (click)="startEditPhone()">Change</button>
-            @if (phoneSaved()) { <span class="ok">Saved</span> }
-          } @else {
-            <form class="phone-row" (ngSubmit)="savePhone()">
-              <select name="edit_country" [(ngModel)]="editCountry" aria-label="Phone country">
-                @for (k of countries(); track k.country_code) {
-                  <option [value]="k.country_code">{{ phones.flag(k.country_code) }} {{ k.name }} +{{ k.dial_code }}</option>
-                }
-              </select>
-              <span class="dial">+{{ editCountryObj()?.dial_code }}</span>
-              <input name="edit_phone" type="tel" inputmode="numeric" [(ngModel)]="editPhone" required>
-              <button type="submit">Save</button>
-              <button type="button" (click)="editingPhone.set(false)">Cancel</button>
-            </form>
-            @if (editCountryObj(); as k) {
-              <small class="muted">{{ phones.digits(editPhone).length }} / {{ phones.lengthText(k) }} digits
-                @if (editPhone) { &middot; {{ phones.format(k, editPhone) }} }</small>
-            }
-            @if (phoneError()) { <p class="error">{{ phoneError() }}</p> }
-          }
-        </dd>
-        <dt>Date of birth</dt>
-        <dd>{{ c.birth_date | date: 'dd.MM.yyyy' }}</dd>
-      </dl>
-    </section>
-
-    <section>
-      <h2>My appointments</h2>
-      @if (appointmentNotice()) {
-        <p class="ok" role="status">{{ appointmentNotice() }}</p>
-      }
-      @if (appointmentError()) {
-        <p class="error" role="alert">{{ appointmentError() }}</p>
-      }
-      @if (appointments().length === 0) {
-        <p class="muted">You have no appointments yet.</p>
-      } @else {
-        <table>
-          <thead>
-            <tr><th>Date</th><th>Time</th><th>Doctor</th><th>Status</th><th>Reason for the visit</th><th></th></tr>
-          </thead>
-          <tbody>
-            @for (a of appointments(); track a.appointment_id) {
-              <tr [class.cancelled]="a.status === 'cancelled'">
-                <td>{{ a.slot_date | date: 'dd.MM.yyyy' }}</td>
-                <td>{{ a.start_time.slice(0, 5) }}–{{ a.end_time.slice(0, 5) }}</td>
-                <td>{{ a.doctor_name }}<br><small class="muted">{{ a.specialty }}{{ a.room_number ? ', room ' + a.room_number : '' }}</small></td>
-                <td>{{ a.status }} @if (a.rebooking_status === 'pending') { <small class="muted">(automatic rebooking — please respond)</small> }</td>
-                <td class="reason">{{ a.reason || '—' }}</td>
-                <td class="actions">
-                  @if (a.status === 'pending' && a.rebooking_status === 'pending') {
-                    <button type="button" [disabled]="respondingRebookingId() === a.appointment_id"
-                      (click)="respondToRebooking(a.appointment_id, 'approve')">Approve</button>
-                    <button type="button" class="cancel-appointment" [disabled]="respondingRebookingId() === a.appointment_id"
-                      (click)="respondToRebooking(a.appointment_id, 'decline')">Decline</button>
-                  }
-                  @if (canReschedule(a)) {
-                    <button type="button" class="reschedule-appointment"
-                      [disabled]="reschedulingId() === a.appointment_id"
-                      (click)="startReschedule(a)">Reschedule</button>
-                  }
-                  @if (a.status === 'booked') {
-                    <button type="button" class="cancel-appointment"
-                      [disabled]="cancellingAppointmentId() === a.appointment_id"
-                      (click)="cancelAppointment(a.appointment_id)">
-                      {{ cancellingAppointmentId() === a.appointment_id ? 'Cancelling…' : 'Cancel appointment' }}
-                    </button>
-                  }
-                </td>
-              </tr>
-              @if (reschedulingId() === a.appointment_id) {
-                <tr class="reschedule-row">
-                  <td colspan="6">
-                    @if (rescheduleLoading()) {
-                      <span class="muted">Loading free times…</span>
-                    } @else if (rescheduleSlots().length === 0) {
-                      <span class="muted">{{ a.doctor_name }} has no free times in the next two weeks.</span>
-                      <button type="button" class="link" (click)="closeReschedule()">Close</button>
-                    } @else {
-                      <label>New time with {{ a.doctor_name }}:
-                        <select [(ngModel)]="newSlotId">
-                          <option [ngValue]="null" disabled>Choose a new time</option>
-                          @for (s of rescheduleSlots(); track s.slot_id) {
-                            <option [ngValue]="s.slot_id">
-                              {{ s.slot_date | date: 'dd.MM.yyyy' }} {{ s.start_time.slice(0, 5) }}–{{ s.end_time.slice(0, 5) }}
-                            </option>
-                          }
-                        </select>
-                      </label>
-                      <button type="button" [disabled]="newSlotId === null || savingReschedule()"
-                        (click)="confirmReschedule(a.appointment_id)">
-                        {{ savingReschedule() ? 'Saving…' : 'Confirm' }}
-                      </button>
-                      <button type="button" class="link" (click)="closeReschedule()">Close</button>
-                    }
-                  </td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      }
-    </section>
+  @if (profileLoading()) {
+    <p class="ui-alert ui-alert-info" role="status">Loading your profile…</p>
+  }
+  @if (profileError()) {
+    <p class="ui-alert ui-alert-error" role="alert">
+      {{ profileError() }}
+      <button type="button" class="ui-btn ui-btn-link" (click)="loadProfile()">Retry</button>
+    </p>
   }
 
-  <section>
-    <h2>Change password</h2>
-    <form class="password-form" (ngSubmit)="changePassword()">
-      <label>Current password
-        <input type="password" name="old_password" [(ngModel)]="oldPassword" autocomplete="current-password" required>
-      </label>
-      <label>New password
-        <input type="password" name="new_password" [(ngModel)]="newPassword" minlength="8" autocomplete="new-password" required>
-      </label>
-      <label>Repeat new password
-        <input type="password" name="new_password2" [(ngModel)]="newPassword2" autocomplete="new-password" required>
-      </label>
-      <small class="muted">After the change you stay logged in here; other devices are logged out.</small>
-      @if (passwordError()) { <p class="error">{{ passwordError() }}</p> }
-      @if (passwordSaved()) { <p class="ok">Password changed.</p> }
-      <button type="submit" [disabled]="savingPassword()">Change password</button>
-    </form>
-  </section>
-} @else {
-  <p>Loading...</p>
-}
+  @if (profile(); as p) {
+    <!-- two cards side by side for a patient; a doctor/admin/manager has only the Account card -->
+    <div [class.ui-grid-2]="!!contacts()">
+      <section class="ui-card">
+        <div class="ui-card-header">
+          <h2>Account</h2>
+          <span class="ui-badge ui-badge-blue">{{ p.role }}</span>
+        </div>
+        <div class="ui-card-body">
+          <dl class="ui-details">
+            <dt>Email (login)</dt>
+            <dd>{{ p.email }}</dd>
+            @if (p.doctor; as d) {
+              <dt>Doctor</dt>
+              <dd>{{ d.full_name }}</dd>
+              <dt>Specialty</dt>
+              <dd>{{ d.specialty }}</dd>
+              <dt>Room</dt>
+              <dd>{{ d.room_number || '—' }}</dd>
+            }
+          </dl>
+        </div>
+      </section>
+
+      @if (contacts(); as c) {
+        <section class="ui-card">
+          <div class="ui-card-header">
+            <h2>Contacts</h2>
+          </div>
+          <div class="ui-card-body">
+            <dl class="ui-details">
+              <dt>Full name</dt>
+              <dd>{{ c.full_name }}</dd>
+              <dt>Email</dt>
+              <dd>{{ c.email }}</dd>
+              <dt>Phone</dt>
+              <dd>
+                @if (!editingPhone()) {
+                  <span class="flag">{{ phones.flag(c.phone_country.country_code) }}</span>
+                  {{ phoneText(c) }} <span class="ui-cell-sub">{{ c.phone_country.name }}</span>
+                  <button type="button" class="ui-btn ui-btn-link" (click)="startEditPhone()">Change</button>
+                  @if (phoneSaved()) { <span class="ok">Saved</span> }
+                } @else {
+                  <form class="phone-row" (ngSubmit)="savePhone()">
+                    <select class="ui-input" name="edit_country" [(ngModel)]="editCountry" aria-label="Phone country">
+                      @for (k of countries(); track k.country_code) {
+                        <option [value]="k.country_code">{{ phones.flag(k.country_code) }} {{ k.name }} +{{ k.dial_code }}</option>
+                      }
+                    </select>
+                    <span class="dial">+{{ editCountryObj()?.dial_code }}</span>
+                    <input class="ui-input phone-input" name="edit_phone" type="tel" inputmode="numeric"
+                      [(ngModel)]="editPhone" required>
+                    <button type="submit" class="ui-btn ui-btn-primary">Save</button>
+                    <button type="button" class="ui-btn" (click)="editingPhone.set(false)">Cancel</button>
+                  </form>
+                  @if (editCountryObj(); as k) {
+                    <small class="ui-hint">{{ phones.digits(editPhone).length }} / {{ phones.lengthText(k) }} digits
+                      @if (editPhone) { &middot; {{ phones.format(k, editPhone) }} }</small>
+                  }
+                  @if (phoneError()) { <p class="ui-alert ui-alert-error phone-error">{{ phoneError() }}</p> }
+                }
+              </dd>
+              <dt>Date of birth</dt>
+              <dd>{{ c.birth_date | date: 'dd.MM.yyyy' }}</dd>
+            </dl>
+          </div>
+        </section>
+      }
+    </div>
+
+    @if (contacts()) {
+      <section class="ui-card">
+        <div class="ui-card-header">
+          <div>
+            <h2>My appointments</h2>
+            <p>Reschedule or cancel a booked visit.</p>
+          </div>
+          <span class="ui-count">{{ appointments().length }} total</span>
+        </div>
+
+        @if (appointmentNotice() || appointmentError()) {
+          <div class="ui-card-body alerts-body">
+            @if (appointmentNotice()) {
+              <p class="ui-alert ui-alert-success" role="status">{{ appointmentNotice() }}</p>
+            }
+            @if (appointmentError()) {
+              <p class="ui-alert ui-alert-error" role="alert">{{ appointmentError() }}</p>
+            }
+          </div>
+        }
+
+        @if (appointments().length === 0) {
+          <p class="ui-empty">You have no appointments yet.</p>
+        } @else {
+          <div class="ui-table-scroll">
+            <table class="ui-table">
+              <thead>
+                <tr><th>Date</th><th>Time</th><th>Doctor</th><th>Status</th><th>Reason for the visit</th><th></th></tr>
+              </thead>
+              <tbody>
+                @for (a of appointments(); track a.appointment_id) {
+                  <tr [class.ui-row-muted]="a.status === 'cancelled'">
+                    <td class="ui-cell-strong">{{ a.slot_date | date: 'dd.MM.yyyy' }}</td>
+                    <td>{{ a.start_time.slice(0, 5) }}–{{ a.end_time.slice(0, 5) }}</td>
+                    <td>
+                      {{ a.doctor_name }}
+                      <span class="ui-cell-sub">{{ a.specialty }}{{ a.room_number ? ', room ' + a.room_number : '' }}</span>
+                    </td>
+                    <td>
+                      <span class="ui-badge"
+                        [class.ui-badge-blue]="a.status === 'booked'"
+                        [class.ui-badge-orange]="a.status === 'pending'"
+                        [class.ui-badge-green]="a.status === 'completed'"
+                        [class.ui-badge-red]="a.status === 'no_show'"
+                        [class.ui-badge-grey]="a.status === 'cancelled'">
+                        {{ a.status === 'no_show' ? 'no-show' : a.status }}
+                      </span>
+                      @if (a.rebooking_status === 'pending') {
+                        <span class="ui-cell-sub">Automatic rebooking — please respond</span>
+                      }
+                    </td>
+                    <td class="ui-cell-text">{{ a.reason || '—' }}</td>
+                    <td>
+                      <div class="ui-row-actions">
+                        @if (a.status === 'pending' && a.rebooking_status === 'pending') {
+                          <button type="button" class="ui-btn ui-btn-success"
+                            [disabled]="respondingRebookingId() === a.appointment_id"
+                            (click)="respondToRebooking(a.appointment_id, 'approve')">Approve</button>
+                          <button type="button" class="ui-btn ui-btn-danger"
+                            [disabled]="respondingRebookingId() === a.appointment_id"
+                            (click)="respondToRebooking(a.appointment_id, 'decline')">Decline</button>
+                        }
+                        @if (canReschedule(a)) {
+                          <button type="button" class="ui-btn ui-btn-soft"
+                            [disabled]="reschedulingId() === a.appointment_id"
+                            (click)="startReschedule(a)">Reschedule</button>
+                        }
+                        @if (a.status === 'booked') {
+                          <button type="button" class="ui-btn ui-btn-danger"
+                            [disabled]="cancellingAppointmentId() === a.appointment_id"
+                            (click)="cancelAppointment(a.appointment_id)">
+                            {{ cancellingAppointmentId() === a.appointment_id ? 'Cancelling…' : 'Cancel' }}
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                  @if (reschedulingId() === a.appointment_id) {
+                    <tr class="ui-inline-row">
+                      <td colspan="6">
+                        <div class="ui-inline-form">
+                          @if (rescheduleLoading()) {
+                            <span class="ui-muted">Loading free times…</span>
+                          } @else if (rescheduleSlots().length === 0) {
+                            <span class="ui-muted">{{ a.doctor_name }} has no free times in the next two weeks.</span>
+                            <button type="button" class="ui-btn" (click)="closeReschedule()">Close</button>
+                          } @else {
+                            <label for="new-slot-{{ a.appointment_id }}">New time with {{ a.doctor_name }}:</label>
+                            <select class="ui-input" id="new-slot-{{ a.appointment_id }}" [(ngModel)]="newSlotId">
+                              <option [ngValue]="null" disabled>Choose a new time</option>
+                              @for (s of rescheduleSlots(); track s.slot_id) {
+                                <option [ngValue]="s.slot_id">
+                                  {{ s.slot_date | date: 'dd.MM.yyyy' }} {{ s.start_time.slice(0, 5) }}–{{ s.end_time.slice(0, 5) }}
+                                </option>
+                              }
+                            </select>
+                            <button type="button" class="ui-btn ui-btn-primary"
+                              [disabled]="newSlotId === null || savingReschedule()"
+                              (click)="confirmReschedule(a.appointment_id)">
+                              {{ savingReschedule() ? 'Saving…' : 'Confirm' }}
+                            </button>
+                            <button type="button" class="ui-btn" (click)="closeReschedule()">Close</button>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+
+    <section class="ui-card password-card">
+      <div class="ui-card-header">
+        <div>
+          <h2>Change password</h2>
+          <p>After the change you stay logged in here; other devices are logged out.</p>
+        </div>
+      </div>
+      <div class="ui-card-body">
+        <form class="password-form" (ngSubmit)="changePassword()">
+          <label class="ui-field">Current password
+            <input type="password" name="old_password" [(ngModel)]="oldPassword" autocomplete="current-password" required>
+          </label>
+          <label class="ui-field">New password
+            <input type="password" name="new_password" [(ngModel)]="newPassword" minlength="8" autocomplete="new-password" required>
+          </label>
+          <label class="ui-field">Repeat new password
+            <input type="password" name="new_password2" [(ngModel)]="newPassword2" autocomplete="new-password" required>
+          </label>
+          @if (passwordError()) { <p class="ui-alert ui-alert-error">{{ passwordError() }}</p> }
+          @if (passwordSaved()) { <p class="ui-alert ui-alert-success">Password changed.</p> }
+          <div>
+            <button type="submit" class="ui-btn ui-btn-primary" [disabled]="savingPassword()">
+              {{ savingPassword() ? 'Saving…' : 'Change password' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  } @else if (!profileLoading() && !profileError()) {
+    <p class="ui-alert ui-alert-info">Loading...</p>
+  }
+</main>

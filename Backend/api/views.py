@@ -8,6 +8,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
@@ -37,7 +38,7 @@ def free_slots_list(request):
         # Keep a rolling two-week window available as old generated slots expire.
         cursor.execute('SELECT generate_slots(clinic_today() + 1, clinic_today() + 14, 30)')
         cursor.execute("""
-            SELECT slot_id, doctor_id, doctor_name, specialty,
+            SELECT slot_id, doctor_id, doctor_name, specialty_id, specialty,
                    consultation_fee_kzt, slot_date, start_time, end_time
             FROM v_free_slots
             ORDER BY slot_date, start_time
@@ -47,6 +48,19 @@ def free_slots_list(request):
 
     return Response(slots)
 
+# Week 13 - Rostislav: one readable answer for errors of the DB function book_appointment()
+# (used by the patient's booking and by the administrator's booking for a patient).
+def _booking_error(error):
+    message = str(error).lower()
+    if 'already taken' in message or 'unique' in message:
+        detail = 'This time was just booked by someone else. Please choose another slot.'
+    elif 'unavailable' in message:
+        detail = 'The doctor is unavailable at this time. Please choose another slot.'
+    elif 'past' in message or 'does not exist' in message or 'inactive' in message:
+        detail = 'This appointment time is no longer available. Please choose another slot.'
+    else:
+        detail = 'The appointment could not be created. Please try again.'
+    return Response({'detail': detail}, status=409)
 
 @api_view(['POST'])
 @role_required('patient')
@@ -70,16 +84,7 @@ def book_appointment(request):
                 cursor.execute('SELECT book_appointment(%s, %s, %s)', [patient.patient_id, slot_id, reason])
                 appointment_id = cursor.fetchone()[0]
     except DatabaseError as error:
-        message = str(error).lower()
-        if 'already taken' in message or 'unique' in message:
-            detail = 'This time was just booked by someone else. Please choose another slot.'
-        elif 'unavailable' in message:
-            detail = 'The doctor is unavailable at this time. Please choose another slot.'
-        elif 'past' in message or 'does not exist' in message or 'inactive' in message:
-            detail = 'This appointment time is no longer available. Please choose another slot.'
-        else:
-            detail = 'The appointment could not be created. Please try again.'
-        return Response({'detail': detail}, status=409)
+        return _booking_error(error)
 
     return Response({
         'appointment_id': appointment_id,
@@ -95,6 +100,7 @@ def admin_appointments(request):
         with connection.cursor() as cursor:
             cursor.execute("""
                 SELECT a.appointment_id, a.status, a.reason, p.full_name AS patient_name,
+                       t.doctor_id, d.specialty_id,
                        d.full_name AS doctor_name, s.name AS specialty,
                        t.slot_date, t.start_time, t.end_time
                 FROM appointments a
@@ -126,12 +132,76 @@ def admin_appointments(request):
         return Response({'detail': 'This appointment is no longer active.'}, status=409)
     return Response({'appointment_id': cancelled_id[0], 'detail': 'Appointment cancelled.'})
 
+# Week 13 - Rostislav: the administrator finds a patient (by name, email or phone) to book for him.
+# At least 2 characters; at most 20 results.
+@api_view(['GET'])
+@role_required('admin')
+def admin_patients(request):
+    query = str(request.query_params.get('q', '')).strip()
+    if len(query) < 2:
+        return Response({'detail': 'Enter at least 2 characters of the name, email or phone.'}, status=400)
+
+    condition = Q(full_name__icontains=query) | Q(email__icontains=query)
+    digits = re.sub(r'\D', '', query)
+    if len(digits) >= 3:
+        condition |= Q(phone__contains=digits)
+
+    patients = Patients.objects.filter(condition).order_by('full_name')[:20]
+    return Response([
+        {
+            'patient_id': p.patient_id,
+            'full_name': p.full_name,
+            'email': p.email,
+            'phone': p.phone,
+            'birth_date': p.birth_date,
+        }
+        for p in patients
+    ])
+
+# Week 13 - Rostislav: the administrator books a free slot for a patient
+# (for example, when the patient calls the clinic). The same DB function as the patient's booking.
+@api_view(['POST'])
+@role_required('admin')
+def admin_book_appointment(request):
+    try:
+        patient_id = int(request.data.get('patient_id'))
+        slot_id = int(request.data.get('slot_id'))
+    except (TypeError, ValueError):
+        return Response({'detail': 'Choose a patient and an appointment time.'}, status=400)
+
+    reason = str(request.data.get('reason') or '').strip() or None
+    if reason and len(reason) > 1000:
+        return Response({'detail': 'The visit reason must be 1000 characters or fewer.'}, status=400)
+
+    if not Patients.objects.filter(patient_id=patient_id).exists():
+        return Response({'detail': 'Patient not found.'}, status=404)
+
+    try:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT book_appointment(%s, %s, %s)', [patient_id, slot_id, reason])
+                appointment_id = cursor.fetchone()[0]
+    except DatabaseError as error:
+        return _booking_error(error)
+
+    return Response({
+        'appointment_id': appointment_id,
+        'status': 'booked',
+        'detail': 'Appointment booked for the patient.',
+    }, status=201)
+
 @api_view(['POST'])
 @authentication_classes([])
 @throttle_classes([LoginThrottle])   # Task 11 - Amina: max 5 login attempts per minute from one IP
 def login(request):
     email = request.data.get('email', '')
     password = request.data.get('password', '')
+    # Week 13 - Rostislav: a deactivated doctor cannot log in (the account gets is_active = False).
+    # The message is shown only if the password is right, so nobody can check emails by guessing.
+    blocked = User.objects.filter(username__iexact=email, is_active=False).first()
+    if blocked is not None and blocked.check_password(password):
+        return Response({'detail': 'Your account is deactivated. Please contact the clinic administrator.'},
+                        status=403)
     user = authenticate(request, username=email, password=password)
     if user is None:
         return Response({'detail': 'Wrong email or password'}, status=401)
@@ -289,6 +359,51 @@ def _create_default_schedule(doctor_id):
         )
         return cursor.fetchone()[0]
 
+# Week 13 - Rostislav: one place for the doctor card fields, used by "add doctor" and "edit doctor".
+def _admin_doctor_dict(d):
+    return {
+        'doctor_id': d.doctor_id,
+        'full_name': d.full_name,
+        'email': d.email,
+        'specialty_id': d.specialty.specialty_id,
+        'specialty': d.specialty.name,
+        'room_number': d.room_number,
+        'consultation_fee_kzt': d.consultation_fee_kzt,
+        'is_active': d.is_active,
+    }
+
+
+def _doctor_fields(data):
+    """Checks the doctor card fields. Returns (fields, None) or (None, error response)."""
+    full_name = str(data.get('full_name') or '').strip()
+    room_number = str(data.get('room_number') or '').strip()
+
+    if not full_name or len(full_name) > 120:
+        return None, Response({'detail': 'Enter the full name (up to 120 characters).'}, status=400)
+    if len(room_number) > 10:
+        return None, Response({'detail': 'The room number can have up to 10 characters.'}, status=400)
+    try:
+        fee = int(data.get('consultation_fee_kzt'))
+    except (TypeError, ValueError):
+        return None, Response({'detail': 'Enter the consultation fee as a number.'}, status=400)
+    if not 0 <= fee <= 200000:
+        return None, Response({'detail': 'The fee must be between 0 and 200000 KZT.'}, status=400)
+    try:
+        specialty_id = int(data.get('specialty_id'))
+    except (TypeError, ValueError):
+        return None, Response({'detail': 'Choose a specialty.'}, status=400)
+    specialty = Specialties.objects.filter(specialty_id=specialty_id, is_active=True).first()
+    if specialty is None:
+        return None, Response({'detail': 'Choose a specialty.'}, status=400)
+
+    return {
+        'full_name': full_name,
+        'room_number': room_number or None,
+        'consultation_fee_kzt': fee,
+        'specialty': specialty,
+    }, None
+
+
 # GET: all doctors (also inactive ones). POST: add a doctor = doctor card + login account.
 # Only the administrator can do it; the account always gets the role "doctor".
 @api_view(['GET', 'POST'])
@@ -296,49 +411,21 @@ def _create_default_schedule(doctor_id):
 def admin_doctors(request):
     if request.method == 'GET':
         doctors = Doctors.objects.select_related('specialty').order_by('doctor_id')
-        return Response([
-            {
-                'doctor_id': d.doctor_id,
-                'full_name': d.full_name,
-                'email': d.email,
-                'specialty': d.specialty.name,
-                'room_number': d.room_number,
-                'consultation_fee_kzt': d.consultation_fee_kzt,
-                'is_active': d.is_active,
-            }
-            for d in doctors
-        ])
+        return Response([_admin_doctor_dict(d) for d in doctors])
 
     data = request.data
-    full_name = str(data.get('full_name', '')).strip()
-    email = str(data.get('email', '')).strip().lower()
-    room_number = str(data.get('room_number', '')).strip()
-    password = str(data.get('password', ''))
+    fields, error = _doctor_fields(data)
+    if error:
+        return error
 
-    if not full_name or len(full_name) > 120:
-        return Response({'detail': 'Enter the full name (up to 120 characters).'}, status=400)
+    email = str(data.get('email', '')).strip().lower()
+    password = str(data.get('password', ''))
     try:
         validate_email(email)
     except ValidationError:
         return Response({'detail': 'Enter a valid email.'}, status=400)
     if len(email) > 150:
         return Response({'detail': 'The email is too long.'}, status=400)
-    if len(room_number) > 10:
-        return Response({'detail': 'The room number can have up to 10 characters.'}, status=400)
-    try:
-        fee = int(data.get('consultation_fee_kzt'))
-    except (TypeError, ValueError):
-        return Response({'detail': 'Enter the consultation fee as a number.'}, status=400)
-    if not 0 <= fee <= 200000:
-        return Response({'detail': 'The fee must be between 0 and 200000 KZT.'}, status=400)
-    try:
-        specialty_id = int(data.get('specialty_id'))
-    except (TypeError, ValueError):
-        return Response({'detail': 'Choose a specialty.'}, status=400)
-    specialty = Specialties.objects.filter(specialty_id=specialty_id, is_active=True).first()
-    if specialty is None:
-        return Response({'detail': 'Choose a specialty.'}, status=400)
-
     try:
         validate_password(password, user=User(username=email, email=email))
     except ValidationError as e:
@@ -352,14 +439,7 @@ def admin_doctors(request):
     try:
         # the doctor card and the login account are created together or not at all
         with transaction.atomic():
-            doctor = Doctors.objects.create(
-                specialty=specialty,
-                full_name=full_name,
-                email=email,
-                room_number=room_number or None,
-                consultation_fee_kzt=fee,
-                is_active=True,
-            )
+            doctor = Doctors.objects.create(email=email, is_active=True, **fields)
             user = User.objects.create(username=email, email=email, password=make_password(password))
             group, _ = Group.objects.get_or_create(name='doctor')
             user.groups.add(group)
@@ -370,6 +450,30 @@ def admin_doctors(request):
 
     return Response({'doctor_id': doctor.doctor_id, 'email': email, 'role': 'doctor',
                      'slots_created': slots_created}, status=201)
+
+
+# Week 13 - Rostislav: edit a doctor's card (also an inactive one).
+# The email is not changed here: it is the doctor's login.
+# Booked appointments stay as they are; a new fee is used only for new bookings.
+@api_view(['PATCH'])
+@role_required('admin')
+def edit_doctor(request, doctor_id):
+    fields, error = _doctor_fields(request.data)
+    if error:
+        return error
+
+    try:
+        with transaction.atomic():
+            doctor = Doctors.objects.select_for_update().filter(doctor_id=doctor_id).first()
+            if doctor is None:
+                return Response({'detail': 'Doctor not found'}, status=404)
+            for name, value in fields.items():
+                setattr(doctor, name, value)
+            doctor.save(update_fields=['full_name', 'room_number', 'consultation_fee_kzt', 'specialty'])
+    except IntegrityError as e:
+        return Response({'detail': _db_error_message(e)}, status=400)
+
+    return Response({**_admin_doctor_dict(doctor), 'detail': 'Doctor profile updated.'})
 
 # ---- Reports: administrator and manager (read-only) -----------------------------------
 
@@ -589,10 +693,44 @@ def deactivate_doctor(request, doctor_id):
             return Response({'detail': 'Doctor is already inactive'}, status=409)
         doctor.is_active = False
         doctor.save(update_fields=['is_active'])
+        # Week 13 - Rostislav: the doctor's login is blocked and the open sessions are closed
+        User.objects.filter(username__iexact=doctor.email).update(is_active=False)
+        Token.objects.filter(user__username__iexact=doctor.email).delete()
     return Response({
         'doctor_id': doctor_id,
         'is_active': False,
         'detail': 'Doctor deactivated; future bookings processed by database trigger',
+    }, status=200)
+
+# Week 13 - Rostislav: reactivate a doctor.
+# The doctor card and the login become active again, and slots are generated for the next 14 days
+# from the doctor's weekly schedule (generate_slots() skips slots that already exist).
+# Appointments cancelled at deactivation are NOT restored: patients book again.
+def _generate_slots_ahead():
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f'SELECT generate_slots(clinic_today() + 1, clinic_today() + {DEFAULT_SLOT_DAYS_AHEAD}, '
+            f'{DEFAULT_SLOT_MINUTES})'
+        )
+
+
+@api_view(['POST'])
+@role_required('admin')
+def activate_doctor(request, doctor_id):
+    with transaction.atomic():
+        doctor = Doctors.objects.select_for_update().filter(doctor_id=doctor_id).first()
+        if doctor is None:
+            return Response({'detail': 'Doctor not found'}, status=404)
+        if doctor.is_active:
+            return Response({'detail': 'Doctor is already active'}, status=409)
+        doctor.is_active = True
+        doctor.save(update_fields=['is_active'])
+        User.objects.filter(username__iexact=doctor.email).update(is_active=True)
+        _generate_slots_ahead()
+    return Response({
+        'doctor_id': doctor_id,
+        'is_active': True,
+        'detail': 'Doctor activated; slots for the next 14 days are ready',
     }, status=200)
 
 # Week 12 - Rostislav: reschedule an appointment.
@@ -659,4 +797,63 @@ def reschedule_my_appointment(request):
         'appointment_id': new_appointment_id,
         'status': 'booked',
         'detail': 'Your appointment was moved to the new time.',
+    })
+
+# Week 13 - Rostislav: the administrator moves any booked appointment.
+# Team rule: to another free slot of the same doctor OR of another doctor with the same specialty
+# (for example, from one therapist to another). The work is done by reschedule_appointment():
+# cancel the old appointment + book the new slot, all or nothing; the reason for the visit is kept.
+@api_view(['POST'])
+@role_required('admin')
+def admin_reschedule_appointment(request):
+    try:
+        appointment_id = int(request.data.get('appointment_id'))
+        new_slot_id = int(request.data.get('new_slot_id'))
+    except (TypeError, ValueError):
+        return Response({'detail': 'Choose a valid appointment and a new time.'}, status=400)
+
+    try:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                # 1. The appointment must be booked; we take its patient and the doctor's specialty
+                cursor.execute("""
+                    SELECT a.patient_id, a.slot_id, d.specialty_id
+                    FROM appointments a
+                    JOIN time_slots t ON t.slot_id = a.slot_id
+                    JOIN doctors d ON d.doctor_id = t.doctor_id
+                    WHERE a.appointment_id = %s AND a.status = 'booked'
+                """, [appointment_id])
+                old = cursor.fetchone()
+                if old is None:
+                    return Response({'detail': 'This appointment is no longer active.'}, status=404)
+                patient_id, old_slot_id, specialty_id = old
+
+                # 2. The new slot: not the same one, and its doctor has the same specialty
+                if new_slot_id == old_slot_id:
+                    return Response({'detail': 'This is already the time of this appointment.'}, status=400)
+                cursor.execute("""
+                    SELECT d.specialty_id
+                    FROM time_slots t
+                    JOIN doctors d ON d.doctor_id = t.doctor_id
+                    WHERE t.slot_id = %s
+                """, [new_slot_id])
+                new = cursor.fetchone()
+                if new is None or new[0] != specialty_id:
+                    return Response({'detail': 'The appointment can be moved only to a doctor of the same specialty.'},
+                                    status=400)
+
+                # 3. Cancel old + book new in one step (the DB checks: past, inactive doctor, absence, taken)
+                cursor.execute('SELECT reschedule_appointment(%s, %s, %s)',
+                               [appointment_id, patient_id, new_slot_id])
+                new_appointment_id = cursor.fetchone()[0]
+    except DatabaseError as error:
+        if getattr(error.__cause__, 'sqlstate', None) == 'P0002':
+            return Response({'detail': 'This appointment is no longer active.'}, status=404)
+        return _reschedule_error(error)
+
+    return Response({
+        'old_appointment_id': appointment_id,
+        'appointment_id': new_appointment_id,
+        'status': 'booked',
+        'detail': 'The appointment was moved to the new time.',
     })

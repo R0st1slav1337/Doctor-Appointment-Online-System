@@ -31,9 +31,14 @@ PROTECTED = [
     ('post', '/api/me/appointments/reschedule/', {'patient'}),
     ('post', '/api/me/appointments/rebooking/', {'patient'}),
     ('get', '/api/admin/appointments/', {'admin'}),
+    ('get', '/api/admin/patients/', {'admin'}),
+    ('post', '/api/admin/appointments/book/', {'admin'}),
     ('get', '/api/admin/doctors/', {'admin'}),
+    ('patch', '/api/admin/doctors/1/', {'admin'}),
     ('post', '/api/admin/doctors/', {'admin'}),
     ('post', '/api/admin/doctors/1/deactivate/', {'admin'}),
+    ('post', '/api/admin/doctors/1/activate/', {'admin'}),
+    ('post', '/api/admin/appointments/reschedule/', {'admin'}),
     ('get', '/api/specialties/', {'admin'}),
     ('get', '/api/admin/leave/', {'admin'}),
     ('post', '/api/admin/leave/review/', {'admin'}),
@@ -161,6 +166,7 @@ class OwnDataTests(TestCase):
             cls.token_b = Token.objects.create(user=make_user('b@mail.test', 'patient')).key
             cls.token_doc1 = Token.objects.create(user=make_user('a.nurtaeva@clinic.test', 'doctor')).key
             cls.token_doc2 = Token.objects.create(user=make_user('m.sadykov@clinic.test', 'doctor')).key
+            cls.token_admin = Token.objects.create(user=make_user('admin@clinic.test', 'admin')).key
 
             cursor.execute("SELECT patient_id FROM patients WHERE email = 'a@mail.test'")
             cls.patient_a = cursor.fetchone()[0]
@@ -291,3 +297,64 @@ class OwnDataTests(TestCase):
         data = client_with(self.token_doc2).get('/api/doctor/leave/').data
         rows = data if isinstance(data, list) else data.get('requests', data.get('results', []))
         self.assertEqual([row for row in rows if str(row.get('start_date')) == day], [])
+
+
+     # --- administrator (Week 13 - Rostislav) ------------------------------------------------
+
+    def test_admin_moves_appointment_only_within_specialty(self):
+        with connection.cursor() as cursor:
+            # a second therapist (specialty 1, like doctor 1) with one free slot tomorrow
+            cursor.execute("""
+                INSERT INTO doctors(specialty_id, full_name, email, consultation_fee_kzt)
+                VALUES (1, 'Dr. Second Therapist', 'second.therapist@clinic.test', 8000) RETURNING doctor_id""")
+            therapist_2 = cursor.fetchone()[0]
+            cursor.execute("""
+                INSERT INTO time_slots(doctor_id, slot_date, start_time, end_time)
+                VALUES (%s, clinic_today() + 1, '10:00', '10:30') RETURNING slot_id""", [therapist_2])
+            therapist_2_slot = cursor.fetchone()[0]
+            cursor.execute('SELECT slot_id FROM v_free_slots WHERE doctor_id = 2 LIMIT 1')   # cardiologist
+            cardiologist_slot = cursor.fetchone()[0]
+
+        admin = client_with(self.token_admin)
+        url = '/api/admin/appointments/reschedule/'
+        before = self.status_of(self.appointment_a)
+
+        # another specialty: refused, nothing changed
+        response = admin.post(url, {'appointment_id': self.appointment_a, 'new_slot_id': cardiologist_slot},
+                              format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.status_of(self.appointment_a), before)
+
+        # another doctor of the same specialty: allowed
+        response = admin.post(url, {'appointment_id': self.appointment_a, 'new_slot_id': therapist_2_slot},
+                              format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.status_of(self.appointment_a)[0], 'cancelled')
+        self.assertEqual(self.status_of(response.data['appointment_id'])[:2], ('booked', therapist_2_slot))
+
+    def test_admin_finds_patient_and_books_for_him(self):
+        admin = client_with(self.token_admin)
+
+        found = admin.get('/api/admin/patients/', {'q': 'Patient B'})
+        self.assertEqual(found.status_code, 200)
+        self.assertIn(self.patient_b, [row['patient_id'] for row in found.data])
+        self.assertEqual(admin.get('/api/admin/patients/', {'q': 'B'}).status_code, 400)   # too short
+
+        response = admin.post('/api/admin/appointments/book/', {
+            'patient_id': self.patient_b, 'slot_id': self.free_slot_same_doctor, 'reason': 'called the clinic'},
+            format='json')
+        self.assertEqual(response.status_code, 201)
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT patient_id, status FROM appointments WHERE appointment_id = %s',
+                           [response.data['appointment_id']])
+            self.assertEqual(cursor.fetchone(), (self.patient_b, 'booked'))
+
+        # the same slot again: taken
+        again = admin.post('/api/admin/appointments/book/', {
+            'patient_id': self.patient_a, 'slot_id': self.free_slot_same_doctor}, format='json')
+        self.assertEqual(again.status_code, 409)
+
+    def test_admin_cannot_book_for_unknown_patient(self):
+        response = client_with(self.token_admin).post('/api/admin/appointments/book/', {
+            'patient_id': 999999, 'slot_id': self.free_slot_same_doctor}, format='json')
+        self.assertEqual(response.status_code, 404)

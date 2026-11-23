@@ -1,7 +1,7 @@
 
 from django.urls import path
 from .views import (
-    doctors_list, free_slots_list, login, me, register,
+    activate_doctor, admin_book_appointment, admin_patients, admin_reschedule_appointment, doctors_list, edit_doctor, free_slots_list, login, me, register,
     phone_countries_list, specialties_list, admin_doctors, doctor_load_report,
     logout, change_password, my_profile, my_appointments,
     book_appointment, admin_appointments, cancel_my_appointment,
@@ -29,12 +29,17 @@ urlpatterns = [
     path('me/', me),
     path('me/profile/', my_profile),
     path('me/appointments/', my_appointments),
+    path('admin/appointments/reschedule/', admin_reschedule_appointment),
+    path('admin/appointments/book/', admin_book_appointment),
+    path('admin/patients/', admin_patients),
     path('me/appointments/cancel/', cancel_my_appointment),
     path('me/password/', change_password),
     path('logout/', logout),
     path('specialties/', specialties_list),
     path('admin/doctors/', admin_doctors),
+    path('admin/doctors/<int:doctor_id>/', edit_doctor),
     path('admin/doctors/<int:doctor_id>/deactivate/', deactivate_doctor),
+    path('admin/doctors/<int:doctor_id>/activate/', activate_doctor),
     path('me/appointments/reschedule/', reschedule_my_appointment),
     path('me/appointments/rebooking/', respond_to_rebooking),
     path('reports/doctor-load/', doctor_load_report),
