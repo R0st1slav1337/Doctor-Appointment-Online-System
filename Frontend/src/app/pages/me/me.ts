@@ -36,6 +36,8 @@ interface Appointment {
   doctor_name: string;
   specialty: string;
   room_number: string | null;
+  my_rating: number | null;
+  my_review: string | null;
 }
 
 interface FreeSlot {
@@ -92,6 +94,11 @@ export class Me implements OnInit {
   passwordError = signal('');
   passwordSaved = signal(false);
   savingPassword = signal(false);
+  reviewRatings: Record<number, number> = {};
+  reviewComments: Record<number, string> = {};
+  submittingReviewId = signal<number | null>(null);
+  reviewError = signal('');
+  reviewNotice = signal('');
 
   contacts = computed(() => this.profile()?.contacts);
 
@@ -129,6 +136,27 @@ export class Me implements OnInit {
 
   private loadAppointments() {
     this.http.get<Appointment[]>(`${API}/me/appointments/`).subscribe((list) => this.appointments.set(list));
+  }
+
+  submitReview(appointmentId: number): void {
+    this.reviewError.set('');
+    this.reviewNotice.set('');
+    this.submittingReviewId.set(appointmentId);
+    this.http.post<{ detail: string }>(`${API}/me/reviews/`, {
+      appointment_id: appointmentId,
+      rating: this.reviewRatings[appointmentId],
+      comment: this.reviewComments[appointmentId]
+    }).subscribe({
+      next: (result) => {
+        this.reviewNotice.set(result.detail);
+        this.submittingReviewId.set(null);
+        this.loadAppointments();
+      },
+      error: (err) => {
+        this.reviewError.set(err.error?.detail ?? 'Could not submit your review. Please try again.');
+        this.submittingReviewId.set(null);
+      }
+    });
   }
 
   respondToRebooking(appointmentId: number, decision: 'approve' | 'decline') {

@@ -6,6 +6,9 @@ from .views import (
     logout, change_password, my_profile, my_appointments,
     book_appointment, admin_appointments, cancel_my_appointment,
     deactivate_doctor, reschedule_my_appointment, respond_to_rebooking,
+
+    download_doctor_load_report, submit_doctor_review,
+  
     admin_audit_log,
 )
 
@@ -50,6 +53,8 @@ urlpatterns = [
     path('me/appointments/reschedule/', reschedule_my_appointment),
     path('me/appointments/rebooking/', respond_to_rebooking),
     path('reports/doctor-load/', doctor_load_report),
+    path('reports/doctor-load/download/', download_doctor_load_report),
+    path('me/reviews/', submit_doctor_review),
 
     # Week 12 - Gulsezim
     # Doctor can see today's patients and update visit results.

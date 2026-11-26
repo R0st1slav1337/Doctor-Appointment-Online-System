@@ -207,6 +207,23 @@
 
         }
 
+        <div class="doctor-rating" aria-label="Doctor rating">
+          @if (doctor.average_rating !== null && doctor.average_rating !== undefined) {
+            <span>★ {{ doctor.average_rating }} / 5</span>
+            <small>({{ doctor.rating_count }} {{ doctor.rating_count === 1 ? 'review' : 'reviews' }})</small>
+          } @else {
+            <span class="rating-empty">No ratings yet</span>
+          }
+        </div>
+        @if (doctor.latest_reviews?.length) {
+          <details class="doctor-reviews">
+            <summary>Read patient reviews</summary>
+            @for (review of doctor.latest_reviews; track $index) {
+              <p>“{{ review }}”</p>
+            }
+          </details>
+        }
+
         <div class="doctor-details">
 
           <span>Consultation fee</span>

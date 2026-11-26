@@ -44,6 +44,12 @@
   gap: 10px;
 }
 
+.doctor-rating { display: flex; align-items: center; gap: 7px; margin: 10px 0; color: #9a6a12; font-size: 13px; font-weight: 700; }
+.doctor-rating small, .doctor-rating .rating-empty { color: #8291a1; font-size: 12px; font-weight: 500; }
+.doctor-reviews { margin: 8px 0 14px; color: #486178; font-size: 12px; }
+.doctor-reviews summary { color: #1976c9; cursor: pointer; font-weight: 600; }
+.doctor-reviews p { margin: 8px 0 0; padding: 8px 10px; background: #f6f9fc; border-radius: 8px; line-height: 1.5; overflow-wrap: anywhere; }
+
 .eyebrow {
   color: #1976c9;
   font-size: 12px;
