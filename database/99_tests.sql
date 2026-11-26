@@ -106,15 +106,15 @@ DECLARE
   d  date := CURRENT_DATE + 365 + ((8 - extract(isodow FROM CURRENT_DATE + 365)::int) % 7);  -- a Monday
   n1 integer; n2 integer;
 BEGIN
-  n1 := generate_slots(d, d, 30);   -- 3 doctors x (09-13 and 14-18 = 8 hours = 16 slots)
+  n1 := generate_slots(d, d, 30);   -- Week 13 - Gulsezim: 16 slots per active doctor
   n2 := generate_slots(d, d, 30);   -- second run must create nothing
-  INSERT INTO results VALUES ('generate_slots creates 16 slots per doctor (lunch excluded)', n1 = 48);
+  INSERT INTO results VALUES ('generate_slots creates 16 slots per doctor (lunch excluded)', n1 = (SELECT COUNT(*) FROM doctors WHERE is_active = true) * 16);
   INSERT INTO results VALUES ('generate_slots is safe to run twice', n2 = 0);
   INSERT INTO results SELECT 'no slot is created during lunch 13:00-14:00',
     NOT EXISTS (SELECT 1 FROM time_slots WHERE slot_date = d AND start_time >= '13:00' AND start_time < '14:00');
   INSERT INTO results VALUES ('generate_slots skips weekends (Sunday)', generate_slots(d + 6, d + 6, 30) = 0);
   UPDATE doctors SET is_active = false WHERE doctor_id = 3;   -- no bookings, nothing to move
-  INSERT INTO results VALUES ('generate_slots skips inactive doctors', generate_slots(d + 7, d + 7, 30) = 32);
+  INSERT INTO results VALUES ('generate_slots skips inactive doctors', generate_slots(d + 7, d + 7, 30) = (SELECT COUNT(*) FROM doctors WHERE is_active = true) * 16);
 END $$;
 
 -- Task 10 - Zhanerke: doctor deactivation test

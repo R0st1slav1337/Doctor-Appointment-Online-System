@@ -1,4 +1,3 @@
-
 import { Routes } from '@angular/router';
 import { Home } from './pages/home/home';
 import { FreeSlots } from './pages/free-slots/free-slots';
@@ -14,17 +13,34 @@ import { AdminAudit } from './pages/admin-audit/admin-audit';
 // Doctor Dashboard: only doctors can access their personal page.
 import { DoctorDashboard } from './pages/doctor-dashboard/doctor-dashboard';
 
+// Week 13 - Gulsezim
+// Public doctor profile.
+import { DoctorProfile } from './pages/doctor-profile/doctor-profile';
+
 export const routes: Routes = [
   { path: '', component: Home, pathMatch: 'full' },
+
   { path: 'free-slots', component: FreeSlots, title: 'Free Slots' },
+
+  // Week 13 - Gulsezim
+  // Patients and visitors can view doctor information.
+  {
+    path: 'doctors/:id',
+    component: DoctorProfile,
+    title: 'Doctor Profile'
+  },
+
   { path: 'login', component: Login, title: 'Log in' },
+
   { path: 'register', component: Register, title: 'Register' },
+
   {
     path: 'me',
     component: Me,
     title: 'My Account',
     canActivate: [roleGuard('patient', 'doctor', 'admin', 'manager')]
   },
+
   {
     path: 'admin/doctors',
     component: AdminDoctors,
@@ -38,6 +54,7 @@ export const routes: Routes = [
     title: 'Change history',
     canActivate: [roleGuard('admin')]
   },
+
   {
     path: 'reports',
     component: Reports,
