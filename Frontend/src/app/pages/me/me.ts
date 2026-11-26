@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { NotificationService } from '../../services/NotificationService';
 import { AuthService } from '../../services/AuthService';
 import { PhoneCountry, PhoneService } from '../../services/PhoneService';
 import { environment } from '../../../environments/environment';
@@ -38,6 +39,8 @@ interface Appointment {
 }
 
 interface FreeSlot {
+  doctor_name: string;
+  specialty: string;
   slot_id: number;
   doctor_id: number;
   slot_date: string;
@@ -56,6 +59,8 @@ export class Me implements OnInit {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
   phones = inject(PhoneService);
+  notifications = inject(NotificationService);
+  choosingAlternative = signal(false);
 
   profile = signal<Profile | null>(null);
   profileLoading = signal(true);
@@ -164,7 +169,7 @@ export class Me implements OnInit {
 
   /** Only a booked appointment in the future can be moved. */
   canReschedule(a: Appointment): boolean {
-    return a.status === 'booked' && new Date(`${a.slot_date}T${a.start_time}`) > new Date();
+    return (a.status === 'booked' || (a.status === 'pending' && a.rebooking_status === 'pending')) && new Date(`${a.slot_date}T${a.start_time}`) > new Date();
   }
 
   startReschedule(a: Appointment) {
@@ -173,11 +178,12 @@ export class Me implements OnInit {
     this.newSlotId = null;
     this.rescheduleSlots.set([]);
     this.reschedulingId.set(a.appointment_id);
+    this.choosingAlternative.set(a.status === 'pending');
     this.rescheduleLoading.set(true);
     this.http.get<FreeSlot[]>(`${API}/free-slots/`).subscribe({
       next: (slots) => {
         this.rescheduleLoading.set(false);
-        this.rescheduleSlots.set(slots.filter((s) => s.doctor_id === a.doctor_id));
+        this.rescheduleSlots.set(slots.filter((s) => a.status === 'pending' ? s.specialty === a.specialty : s.doctor_id === a.doctor_id));
       },
       error: () => {
         this.rescheduleLoading.set(false);
@@ -196,7 +202,7 @@ export class Me implements OnInit {
     this.savingReschedule.set(true);
     this.appointmentError.set('');
     this.http
-      .post<{ detail: string }>(`${API}/me/appointments/reschedule/`, {
+      .post<{ detail: string }>(`${API}/me/appointments/${this.choosingAlternative() ? 'alternative' : 'reschedule'}/`, {
         appointment_id: appointmentId,
         new_slot_id: this.newSlotId
       })
