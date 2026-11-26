@@ -5,6 +5,7 @@
 from datetime import timedelta
 
 from django.conf import settings
+from django.db import connection
 from django.utils import timezone
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.authtoken.models import Token
@@ -44,4 +45,32 @@ class ExpiringTokenAuthentication(TokenAuthentication):
         if is_expired(token):
             token.delete()
             raise AuthenticationFailed(EXPIRED_MESSAGE)
+        set_audit_user(user.username)
         return user, token
+
+
+# Week 13 - Amina: "who changed it" for the change history (table appointment_audit).
+# The database trigger reads the setting app.user; here it gets the email of the logged-in user.
+# AuditUserMiddleware clears it after the request, so a reused connection never keeps the previous user.
+def set_audit_user(email):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT set_config('app.user', %s, false)", [email])
+    connection.audit_user_set = True
+
+
+def clear_audit_user():
+    if getattr(connection, 'audit_user_set', False) and connection.connection is not None:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT set_config('app.user', '', false)")
+    connection.audit_user_set = False
+
+
+class AuditUserMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        try:
+            return self.get_response(request)
+        finally:
+            clear_audit_user()
