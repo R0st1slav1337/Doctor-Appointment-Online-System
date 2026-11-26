@@ -200,7 +200,7 @@ class OwnDataTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         with connection.cursor() as cursor:
-            for name in ('01_schema.sql', '02_functions_views.sql', '04_seed.sql'):
+            for name in ('01_schema.sql', '02_functions_views.sql', '04_seed.sql', '05_doctor_reviews.sql'):
                 cursor.execute((DATABASE_DIR / name).read_text(encoding='utf-8-sig'))
 
             # two patients and two doctors from 04_seed.sql get login accounts
