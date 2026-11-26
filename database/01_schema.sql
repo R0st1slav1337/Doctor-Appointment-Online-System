@@ -211,7 +211,30 @@ CREATE TABLE appointments (
 CREATE UNIQUE INDEX ux_one_active_booking_per_slot
     ON appointments(slot_id) WHERE status <> 'cancelled';
 
+-- Week 13 - Amina: change history (audit log) of appointments.
+-- One row per change: booked, cancelled, moved, confirmed/declined after a doctor deactivation, closed by the doctor.
+-- Rows are written ONLY by the trigger trg_appointments_audit (02_functions_views.sql) and can never be changed
+-- or deleted (trigger trg_appointment_audit_readonly). The site role clinic_app can only READ this table.
+CREATE TABLE appointment_audit (
+    audit_id        bigint       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    appointment_id  integer      NOT NULL REFERENCES appointments(appointment_id),
+    action          varchar(20)  NOT NULL CHECK (action IN ('created', 'status_changed', 'slot_changed',
+                                                            'rebooking_changed', 'reason_changed')),
+    old_status      varchar(15),
+    new_status      varchar(15),
+    old_slot_id     integer,
+    new_slot_id     integer,
+    old_rebooking   varchar(15),
+    new_rebooking   varchar(15),
+    -- who: the logged-in user of the site (email, set by Django for each request), or the database user
+    -- when somebody changes data directly (DataGrip, a script)
+    changed_by      varchar(150) NOT NULL,
+    db_user         name         NOT NULL DEFAULT current_user,
+    changed_at      timestamptz  NOT NULL DEFAULT now()
+);
+
 -- Indexes for foreign keys and common searches
+CREATE INDEX ix_appointment_audit_appointment ON appointment_audit(appointment_id, changed_at);
 CREATE INDEX ix_doctors_specialty     ON doctors(specialty_id);
 CREATE INDEX ix_slots_doctor_date     ON time_slots(doctor_id, slot_date);
 CREATE INDEX ix_appointments_patient  ON appointments(patient_id, status);

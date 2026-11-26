@@ -63,3 +63,8 @@ DO $$ BEGIN
         GRANT SELECT, INSERT, UPDATE ON notifications TO clinic_app;
     END IF;
 END $$;
+
+-- Week 13 - Amina: change history. The site can only READ it (admin page). Rows are written by the database
+-- trigger (SECURITY DEFINER), so the site cannot add fake rows, change or delete history.
+REVOKE ALL ON appointment_audit FROM clinic_app;
+GRANT SELECT ON appointment_audit, v_appointment_history TO clinic_app;

@@ -57,6 +57,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Week 13 - Amina: clears "who is changing data" (for the change history) after each request
+    'api.authentication.AuditUserMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -159,11 +161,34 @@ STATIC_URL = 'static/'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+# The site does not send email yet. Locally emails would be printed to the console; on a real server
+# (DJANGO_DEBUG=0) the standard SMTP backend is used (EMAIL_HOST etc. when email is added).
 MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
+    'default': {'BACKEND': 'django.core.mail.backends.console.EmailBackend'} if DEBUG else {},
 }
+
+# Week 13 - Amina: security settings for a real server (Render). They switch on only when DJANGO_DEBUG=0,
+# so local development over http://localhost keeps working. Check: python manage.py check --deploy
+if not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+    if SECRET_KEY.startswith('django-insecure-'):
+        # the development key is in the public repository: anybody could forge sessions and tokens with it
+        raise ImproperlyConfigured('Set DJANGO_SECRET_KEY (a long random value) when DJANGO_DEBUG=0.')
+
+    # Render terminates HTTPS and tells Django the original scheme in X-Forwarded-Proto
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SSL_REDIRECT', '1') == '1'   # http:// -> https://
+    # HSTS: the browser itself refuses plain http for this site for one year
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '31536000'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    # cookies only over https (the API uses tokens, but the Django admin and CSRF use cookies)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # these are already Django defaults - written here so the full list is visible in one place
+    SECURE_CONTENT_TYPE_NOSNIFF = True        # the browser does not guess file types
+    SECURE_REFERRER_POLICY = 'same-origin'    # our URLs are not sent to other sites
+    X_FRAME_OPTIONS = 'DENY'                  # the site cannot be put inside a frame (clickjacking)
 
 # Login by token: the frontend sends "Authorization: Token <key>" (see authInterceptor in AuthService.ts).
 # The role of the user is checked in every protected view by role_required (api/roles.py).

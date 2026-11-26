@@ -106,15 +106,15 @@ DECLARE
   d  date := CURRENT_DATE + 365 + ((8 - extract(isodow FROM CURRENT_DATE + 365)::int) % 7);  -- a Monday
   n1 integer; n2 integer;
 BEGIN
-  n1 := generate_slots(d, d, 30);   -- 3 doctors x (09-13 and 14-18 = 8 hours = 16 slots)
+  n1 := generate_slots(d, d, 30);   -- Week 13 - Gulsezim: 16 slots per active doctor
   n2 := generate_slots(d, d, 30);   -- second run must create nothing
-  INSERT INTO results VALUES ('generate_slots creates 16 slots per doctor (lunch excluded)', n1 = 48);
+  INSERT INTO results VALUES ('generate_slots creates 16 slots per doctor (lunch excluded)', n1 = (SELECT COUNT(*) FROM doctors WHERE is_active = true) * 16);
   INSERT INTO results VALUES ('generate_slots is safe to run twice', n2 = 0);
   INSERT INTO results SELECT 'no slot is created during lunch 13:00-14:00',
     NOT EXISTS (SELECT 1 FROM time_slots WHERE slot_date = d AND start_time >= '13:00' AND start_time < '14:00');
   INSERT INTO results VALUES ('generate_slots skips weekends (Sunday)', generate_slots(d + 6, d + 6, 30) = 0);
   UPDATE doctors SET is_active = false WHERE doctor_id = 3;   -- no bookings, nothing to move
-  INSERT INTO results VALUES ('generate_slots skips inactive doctors', generate_slots(d + 7, d + 7, 30) = 32);
+  INSERT INTO results VALUES ('generate_slots skips inactive doctors', generate_slots(d + 7, d + 7, 30) = (SELECT COUNT(*) FROM doctors WHERE is_active = true) * 16);
 END $$;
 
 -- Task 10 - Zhanerke: doctor deactivation test
@@ -153,6 +153,40 @@ BEGIN
   END;
 END $$;
 
+-- Week 13 - Amina: change history (audit log) of appointments
+DO $$
+DECLARE
+  appt int;
+  rows_before int;
+BEGIN
+  -- the site sets app.user = email of the logged-in user; here we pretend to be a patient
+  PERFORM set_config('app.user', 'audit.test@mail.test', true);
+  SELECT book_appointment(4, (SELECT min(slot_id) FROM v_free_slots), 'audit test') INTO appt;
+  INSERT INTO results SELECT 'booking writes a "created" row with the site user',
+    EXISTS (SELECT 1 FROM appointment_audit WHERE appointment_id = appt AND action = 'created'
+            AND new_status = 'booked' AND changed_by = 'audit.test@mail.test');
+
+  PERFORM cancel_appointment(appt, 4);
+  INSERT INTO results SELECT 'cancel writes booked -> cancelled',
+    EXISTS (SELECT 1 FROM appointment_audit WHERE appointment_id = appt AND action = 'status_changed'
+            AND old_status = 'booked' AND new_status = 'cancelled');
+
+  SELECT count(*) INTO rows_before FROM appointment_audit WHERE appointment_id = appt;
+  UPDATE appointments SET status = status WHERE appointment_id = appt;   -- nothing really changes
+  INSERT INTO results SELECT 'an update without real changes writes nothing',
+    (SELECT count(*) FROM appointment_audit WHERE appointment_id = appt) = rows_before;
+
+  PERFORM set_config('app.user', '', true);
+  UPDATE appointments SET reason = 'changed in DataGrip' WHERE appointment_id = appt;
+  INSERT INTO results SELECT 'direct change without the site is written with the database user',
+    EXISTS (SELECT 1 FROM appointment_audit WHERE appointment_id = appt AND action = 'reason_changed'
+            AND changed_by = session_user);
+END $$;
+SELECT pg_temp.expect_error('history rows cannot be edited (even by the owner)',
+  'UPDATE appointment_audit SET changed_by = ''someone else''', '42501');
+SELECT pg_temp.expect_error('history rows cannot be deleted (even by the owner)',
+  'DELETE FROM appointment_audit', '42501');
+
 -- Week 12 - Amina: the app runs as clinic_app (least privilege). Checked only if 03_roles.sql was run.
 DO $$
 DECLARE
@@ -160,6 +194,8 @@ DECLARE
   drop_denied   boolean := false;
   create_denied boolean := false;
   book_ok       boolean := false;
+  audit_insert_denied boolean := false;
+  audit_update_denied boolean := false;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'clinic_app') THEN
     RAISE NOTICE 'clinic_app tests skipped: run 03_roles.sql first';
@@ -174,7 +210,22 @@ BEGIN
     book_ok := true;
   EXCEPTION WHEN OTHERS THEN book_ok := false;
   END;
+  -- Week 13 - Amina: the site cannot write or change the history itself
+  BEGIN
+    INSERT INTO appointment_audit(appointment_id, action, changed_by) VALUES (1, 'created', 'fake');
+  EXCEPTION WHEN insufficient_privilege THEN audit_insert_denied := true;
+  END;
+  BEGIN
+    UPDATE appointment_audit SET changed_by = 'fake' WHERE false;
+  EXCEPTION WHEN insufficient_privilege THEN audit_update_denied := true;
+  END;
   RESET ROLE;
+  INSERT INTO results VALUES ('clinic_app cannot write fake history rows', audit_insert_denied);
+  INSERT INTO results VALUES ('clinic_app cannot change history rows', audit_update_denied);
+  -- clinic_app has no INSERT on the history, but its booking is still logged: the trigger writes it
+  INSERT INTO results SELECT 'booking by clinic_app is written to the history by the trigger',
+    EXISTS (SELECT 1 FROM appointment_audit h JOIN appointments a USING (appointment_id)
+            WHERE h.action = 'created' AND a.reason = 'clinic_app test');
   INSERT INTO results VALUES ('clinic_app cannot DELETE clinic data', delete_denied);
   INSERT INTO results VALUES ('clinic_app cannot DROP tables', drop_denied);
   INSERT INTO results VALUES ('clinic_app cannot CREATE tables', create_denied);
