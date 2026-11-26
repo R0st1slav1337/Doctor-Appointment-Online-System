@@ -133,3 +133,6 @@
     margin-left: auto;
   }
 }
+
+.notification-bell { display: inline-flex; align-items: center; gap: 4px; }
+.notification-count { background: #b42318; color: white; border-radius: 12px; padding: 2px 7px; font-size: 12px; }

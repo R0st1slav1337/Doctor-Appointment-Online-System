@@ -16,6 +16,31 @@
   }
 
   @if (profile(); as p) {
+    @if (p.role === 'patient') {
+      <section class="ui-card notification-panel" id="notifications">
+        <div class="ui-card-header"><h2>Notifications ({{ notifications.unread() }} unread)</h2></div>
+        <div class="ui-card-body">
+          @if (notifications.error()) {
+            <p class="ui-alert ui-alert-error">{{ notifications.error() }}</p>
+          }
+          @if (notifications.items().length === 0) {
+            <p class="ui-empty">No notifications yet.</p>
+          }
+          @for (n of notifications.items(); track n.notification_id) {
+            <article class="notification-item" [class.notification-unread]="!n.read_at">
+              <div>
+                <p>{{ n.message }}</p>
+                <small>{{ n.created_at | date: 'dd.MM.yyyy HH:mm' }}</small>
+              </div>
+              @if (!n.read_at) {
+                <button type="button" class="ui-btn ui-btn-soft"
+                  (click)="notifications.markRead(n.notification_id)">Mark as read</button>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
     <!-- two cards side by side for a patient; a doctor/admin/manager has only the Account card -->
     <div [class.ui-grid-2]="!!contacts()">
       <section class="ui-card">
@@ -150,7 +175,7 @@
                         @if (canReschedule(a)) {
                           <button type="button" class="ui-btn ui-btn-soft"
                             [disabled]="reschedulingId() === a.appointment_id"
-                            (click)="startReschedule(a)">Reschedule</button>
+                            (click)="startReschedule(a)">{{ a.status === 'pending' ? 'Choose alternative' : 'Reschedule' }}</button>
                         }
                         @if (a.status === 'booked') {
                           <button type="button" class="ui-btn ui-btn-danger"
@@ -169,15 +194,15 @@
                           @if (rescheduleLoading()) {
                             <span class="ui-muted">Loading free times…</span>
                           } @else if (rescheduleSlots().length === 0) {
-                            <span class="ui-muted">{{ a.doctor_name }} has no free times in the next two weeks.</span>
+                            <span class="ui-muted">No matching free times in the next two weeks.</span>
                             <button type="button" class="ui-btn" (click)="closeReschedule()">Close</button>
                           } @else {
-                            <label for="new-slot-{{ a.appointment_id }}">New time with {{ a.doctor_name }}:</label>
+                            <label for="new-slot-{{ a.appointment_id }}">{{ choosingAlternative() ? "Choose a doctor and time" : "New time with " + a.doctor_name }}:</label>
                             <select class="ui-input" id="new-slot-{{ a.appointment_id }}" [(ngModel)]="newSlotId">
                               <option [ngValue]="null" disabled>Choose a new time</option>
                               @for (s of rescheduleSlots(); track s.slot_id) {
                                 <option [ngValue]="s.slot_id">
-                                  {{ s.slot_date | date: 'dd.MM.yyyy' }} {{ s.start_time.slice(0, 5) }}–{{ s.end_time.slice(0, 5) }}
+                                  {{ s.doctor_name }} — {{ s.slot_date | date: 'dd.MM.yyyy' }} {{ s.start_time.slice(0, 5) }}–{{ s.end_time.slice(0, 5) }}
                                 </option>
                               }
                             </select>

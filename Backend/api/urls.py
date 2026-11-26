@@ -19,7 +19,12 @@ from .doctor_dashboard import (
     admin_review_leave,
 )
 
+from .notifications import my_notifications, read_notification, choose_alternative
+
 urlpatterns = [
+    path('me/notifications/', my_notifications),
+    path('me/notifications/<int:notification_id>/read/', read_notification),
+    path('me/appointments/alternative/', choose_alternative),
     path('doctors/', doctors_list),
     path('free-slots/', free_slots_list),
     path('appointments/', book_appointment),
