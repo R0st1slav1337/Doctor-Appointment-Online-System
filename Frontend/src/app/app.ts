@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NotificationService } from './services/NotificationService';
 import { AuthService } from './services/AuthService';
 
 @Component({
@@ -11,6 +12,7 @@ import { AuthService } from './services/AuthService';
 })
 export class App {
   auth = inject(AuthService);
+  notifications = inject(NotificationService);
   private router = inject(Router);
 
   logout() {
