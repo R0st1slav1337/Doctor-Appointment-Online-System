@@ -11,6 +11,53 @@ INSERT INTO doctors(specialty_id, full_name, email, room_number, consultation_fe
  (1,'Dr. Aigerim Nurtaeva','a.nurtaeva@clinic.test','101',8000),
  (2,'Dr. Marat Sadykov','m.sadykov@clinic.test','204',12000),
  (3,'Dr. Dana Omarova','d.omarova@clinic.test','305',10000);
+ -- Week 13 - Gulsezim
+-- Add nine new doctors to the clinic.
+
+INSERT INTO doctors (
+    specialty_id,
+    full_name,
+    email,
+    room_number,
+    consultation_fee_kzt
+)
+SELECT s.specialty_id,
+       d.full_name,
+       d.email,
+       d.room_number,
+       d.fee
+FROM (
+    VALUES
+    ('Therapist', 'Dr. Arman Bekov',
+     'a.bekov@clinic.test', '102', 9000),
+
+    ('Therapist', 'Dr. Amina Tulegenova',
+     'a.tulegenova@clinic.test', '103', 8500),
+
+    ('Therapist', 'Dr. Dias Karimov',
+     'd.karimov@clinic.test', '104', 10000),
+
+    ('Cardiologist', 'Dr. Madina Akhmetova',
+     'm.akhmetova@clinic.test', '205', 14000),
+
+    ('Cardiologist', 'Dr. Alikhan Zhumabayev',
+     'a.zhumabayev@clinic.test', '206', 15000),
+
+    ('Cardiologist', 'Dr. Aisha Iskakova',
+     'a.iskakova@clinic.test', '207', 13000),
+
+    ('Dermatologist', 'Dr. Kamila Nurgaliyeva',
+     'k.nurgaliyeva@clinic.test', '306', 11000),
+
+    ('Dermatologist', 'Dr. Timur Askarov',
+     't.askarov@clinic.test', '307', 12000),
+
+    ('Dermatologist', 'Dr. Sofia Kim',
+     's.kim@clinic.test', '308', 13500)
+
+) AS d(specialty, full_name, email, room_number, fee)
+JOIN specialties s ON s.name = d.specialty
+ON CONFLICT (email) DO NOTHING;
 
 -- Login accounts (with hashed passwords) are created by Django: python manage.py setup_roles
 INSERT INTO patients(full_name, email, phone, birth_date) VALUES

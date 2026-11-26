@@ -1,0 +1,205 @@
+<!-- Week 13 - Gulsezim -->
+<!-- Public doctor profile interface -->
+
+<div class="profile-page">
+
+  <a class="back-link" routerLink="/">
+    ← Back to doctors
+  </a>
+
+  @if (loading()) {
+
+    <div class="status-card">
+      Loading doctor information...
+    </div>
+
+  } @else if (errorMessage()) {
+
+    <div class="status-card error">
+      <h2>{{ errorMessage() }}</h2>
+      <p>Please return to the doctor list.</p>
+      <a routerLink="/">Browse doctors</a>
+    </div>
+
+  } @else if (doctor(); as d) {
+
+    <section class="profile-header">
+
+      <div
+        class="large-avatar"
+        [class.cardiologist]="d.specialty_name === 'Cardiologist'"
+        [class.dermatologist]="d.specialty_name === 'Dermatologist'">
+
+        {{ getInitials(d.full_name) }}
+
+      </div>
+
+      <div class="doctor-introduction">
+
+        <span class="eyebrow">
+          PROFESSIONAL DOCTOR PROFILE
+        </span>
+
+        <h1>{{ d.full_name }}</h1>
+
+        <span class="specialty-badge">
+          {{ d.specialty_name }}
+        </span>
+
+        @if (profile(); as info) {
+          <p>{{ info.experience }} years of experience</p>
+        }
+
+      </div>
+
+    </section>
+
+    <div class="profile-layout">
+
+      <main class="main-information">
+
+        @if (profile(); as info) {
+
+          <section class="information-card">
+
+            <h2>About the doctor</h2>
+
+            <p>{{ info.biography }}</p>
+
+          </section>
+
+          <section class="information-card">
+
+            <h2>Professional information</h2>
+
+            <div class="information-row">
+              <div class="information-icon">EX</div>
+
+              <div>
+                <h3>Work experience</h3>
+                <p>{{ info.experience }} years</p>
+              </div>
+            </div>
+
+            <div class="information-row">
+              <div class="information-icon">ED</div>
+
+              <div>
+                <h3>Education</h3>
+                <p>{{ info.education }}</p>
+              </div>
+            </div>
+
+            <div class="information-row">
+              <div class="information-icon">EN</div>
+
+              <div>
+                <h3>Languages</h3>
+
+                <div class="language-list">
+                  @for (
+                    language of info.languages.split(',');
+                    track language
+                  ) {
+                    <span>{{ language.trim() }}</span>
+                  }
+                </div>
+
+              </div>
+            </div>
+
+            <p class="demo-note">
+              Demonstration professional information.
+            </p>
+
+          </section>
+
+        } @else {
+
+          <section class="information-card">
+            <h2>About the doctor</h2>
+            <p>
+              Additional professional information
+              is currently unavailable.
+            </p>
+          </section>
+
+        }
+
+        <section class="information-card">
+
+          <h2>Specialization</h2>
+
+          <span class="specialty-badge">
+            {{ d.specialty_name }}
+          </span>
+
+        </section>
+
+      </main>
+
+      <aside class="booking-panel">
+
+        <section class="booking-card">
+
+          <span class="eyebrow">
+            APPOINTMENT INFORMATION
+          </span>
+
+          <h2>Book a consultation</h2>
+
+          <div class="booking-detail">
+            <span>Consultation fee</span>
+
+            <strong class="price">
+              {{ d.consultation_fee_kzt }} ₸
+            </strong>
+          </div>
+
+          <div class="booking-detail">
+            <span>Specialty</span>
+            <strong>{{ d.specialty_name }}</strong>
+          </div>
+
+          @if (d.room_number) {
+
+            <div class="booking-detail">
+              <span>Room number</span>
+              <strong>{{ d.room_number }}</strong>
+            </div>
+
+          }
+
+          <p class="booking-description">
+            Choose an available date and time
+            for your appointment.
+          </p>
+
+          <a
+            class="booking-button"
+            [routerLink]="['/free-slots']"
+            [queryParams]="{ doctorId: d.doctor_id }">
+
+            Book an appointment
+
+          </a>
+
+        </section>
+
+        <section class="help-card">
+
+          <h3>How to book?</h3>
+
+          <p>1. Check the available appointment times.</p>
+          <p>2. Choose a convenient date and time.</p>
+          <p>3. Confirm your appointment.</p>
+
+        </section>
+
+      </aside>
+
+    </div>
+
+  }
+
+</div>
