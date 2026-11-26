@@ -56,3 +56,10 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO clinic_app;
 REVOKE DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM clinic_app;
 -- 00_reset.sql gives everybody CREATE in the schema; the app and the reports must not create their own tables.
 REVOKE CREATE ON SCHEMA public FROM PUBLIC, clinic_app, clinic_report;
+
+-- Week 13: preserve notification permissions if roles are reapplied.
+DO $$ BEGIN
+    IF to_regclass('public.notifications') IS NOT NULL THEN
+        GRANT SELECT, INSERT, UPDATE ON notifications TO clinic_app;
+    END IF;
+END $$;

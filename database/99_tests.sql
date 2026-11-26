@@ -138,6 +138,13 @@ BEGIN
     (SELECT status FROM appointments WHERE appointment_id = booked_id) = 'cancelled');
   INSERT INTO results VALUES ('deactivation moves the patient to another doctor, reason is kept',
     EXISTS (SELECT 1 FROM appointments WHERE patient_id = 1 AND slot_id = new_slot AND status = 'pending' AND rebooking_status = 'pending' AND reason = 'test reason'));
+  INSERT INTO results VALUES ('rebooking creates a notification for the patient',
+    EXISTS (SELECT 1 FROM notifications n JOIN appointments a USING (appointment_id)
+            WHERE n.patient_id = 1 AND a.slot_id = new_slot AND n.kind = 'rebooked' AND n.read_at IS NULL));
+  UPDATE doctors SET is_active = false WHERE doctor_id = d2;
+  INSERT INTO results VALUES ('no replacement creates a cancellation notification',
+    EXISTS (SELECT 1 FROM notifications n JOIN appointments a USING (appointment_id)
+            WHERE n.patient_id = 1 AND a.slot_id = new_slot AND n.kind = 'cancelled'));
   BEGIN
     PERFORM book_appointment(1, old_slot);
     INSERT INTO results VALUES ('inactive doctor cannot be booked', false);
@@ -175,6 +182,22 @@ BEGIN
   INSERT INTO results VALUES ('clinic_app can use every id sequence',
     NOT EXISTS (SELECT 1 FROM pg_sequences WHERE schemaname = 'public'
                 AND NOT has_sequence_privilege('clinic_app', schemaname || '.' || sequencename, 'USAGE')));
+END $$;
+
+-- Week 13: tomorrow reminder is generated only once.
+DO $$
+DECLARE sp integer; d integer; sl integer; ap integer;
+BEGIN
+  INSERT INTO specialties(name) VALUES ('Notification test') RETURNING specialty_id INTO sp;
+  INSERT INTO doctors(specialty_id, full_name, email, consultation_fee_kzt)
+    VALUES (sp, 'Reminder doctor', 'reminder@notification.test', 0) RETURNING doctor_id INTO d;
+  INSERT INTO time_slots(doctor_id, slot_date, start_time, end_time)
+    VALUES (d, clinic_today()+1, '10:00', '10:30') RETURNING slot_id INTO sl;
+  ap := book_appointment(1, sl);
+  PERFORM generate_patient_reminders(1);
+  PERFORM generate_patient_reminders(1);
+  INSERT INTO results VALUES ('tomorrow reminder is not duplicated',
+    (SELECT count(*) FROM notifications WHERE appointment_id=ap AND kind='reminder') = 1);
 END $$;
 
 SELECT CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END AS result, name FROM results ORDER BY ok, name;
