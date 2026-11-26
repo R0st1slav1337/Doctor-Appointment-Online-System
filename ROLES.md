@@ -1,8 +1,8 @@
 # Roles
 
 Based on our Task 7 document.
-> The tables below are the design from Task 7. Not implemented yet: the log of every change,
-> confirmation and reminder messages.
+> The tables below are the design from Task 7. Not implemented yet: confirmation and reminder messages.
+> The log of every change is implemented in Week 13 (`appointment_audit`, admin page "History").
 
 | Role | What they do in the system |
 |---|---|

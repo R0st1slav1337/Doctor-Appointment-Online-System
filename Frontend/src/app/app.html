@@ -21,6 +21,15 @@
   @if (auth.isLoggedIn()) {
     <div class="nav-actions">
       <a class="nav-link" routerLink="/me">Profile</a>
+      @if (auth.role() === 'patient') {
+        <a class="nav-link notification-bell" routerLink="/me" fragment="notifications"
+           [attr.aria-label]="'Notifications: ' + notifications.unread() + ' unread'">
+          <span aria-hidden="true">🔔</span>
+          @if (notifications.unread() > 0) {
+            <span class="notification-count">{{ notifications.unread() }}</span>
+          }
+        </a>
+      }
 
       <!-- Links are shown by role for convenience only.
            The real protection is on the server (role_required). -->
@@ -28,6 +37,7 @@
         <a class="nav-link" routerLink="/admin/doctors">
           Manage doctors
         </a>
+        <a class="nav-link" routerLink="/admin/audit">History</a>
       }
 
       @if (auth.role() === 'admin' || auth.role() === 'manager') {

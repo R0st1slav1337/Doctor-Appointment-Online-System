@@ -982,3 +982,32 @@ def admin_reschedule_appointment(request):
         'status': 'booked',
         'detail': 'The appointment was moved to the new time.',
     })
+
+
+# Week 13 - Amina: change history of appointments (audit log), admin only.
+# Rows are written by the database trigger trg_appointments_audit; the site can only read them.
+# ?appointment_id=5 -> history of one appointment; otherwise the latest 200 changes.
+@api_view(['GET'])
+@role_required('admin')
+def admin_audit_log(request):
+    appointment_id = request.query_params.get('appointment_id')
+    params = []
+    where = ''
+    if appointment_id:
+        if not str(appointment_id).isdigit():
+            return Response({'detail': 'appointment_id must be a number.'}, status=400)
+        where = 'WHERE appointment_id = %s'
+        params.append(int(appointment_id))
+    with connection.cursor() as cursor:
+        cursor.execute(f"""
+            SELECT audit_id, appointment_id, action, old_status, new_status, old_rebooking, new_rebooking,
+                   changed_by, db_user, changed_at, patient_name, doctor_name, slot_date, start_time,
+                   old_slot_date, old_start_time
+            FROM v_appointment_history
+            {where}
+            ORDER BY changed_at DESC, audit_id DESC
+            LIMIT 200
+        """, params)
+        columns = [column[0] for column in cursor.description]
+        rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    return Response(rows)

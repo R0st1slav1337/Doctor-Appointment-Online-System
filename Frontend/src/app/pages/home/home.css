@@ -1,4 +1,3 @@
-
 :host {
   display: block;
   color: #183153;
@@ -221,46 +220,174 @@
   white-space: nowrap;
 }
 
+/* Week 13 - Gulsezim */
+/* Improved doctor cards and professional profiles */
+
 .doctor-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
+  align-items: start;
 }
 
 .doctor-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  border: 1px solid #dce8f3;
+  transition: transform 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.doctor-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px rgba(25, 118, 201, 0.12);
+}
+
+.doctor-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
 }
 
 .doctor-avatar {
   display: grid;
   place-items: center;
-  width: 55px;
-  height: 55px;
-  background: #eaf5ff;
-  color: #1976c9;
-  border-radius: 14px;
-  font-size: 32px;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1976c9, #64b5f6);
+  color: white;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.doctor-avatar.cardiologist {
+  background: linear-gradient(135deg, #be5269, #e98da1);
+}
+
+.doctor-avatar.dermatologist {
+  background: linear-gradient(135deg, #7252b5, #ae94e3);
+}
+
+.availability-badge {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #e8f7ef;
+  color: #207449;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .doctor-card h3 {
-  margin-bottom: 4px;
+  margin: 5px 0 10px;
+  font-size: 19px;
+  color: #183153;
 }
 
 .doctor-label {
+  align-self: flex-start;
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  background: #eaf5ff;
+  color: #1976c9;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.experience-label {
+  margin-bottom: 15px;
   color: #61748a;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .doctor-details {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 10px;
-  padding: 18px 0;
+  padding: 16px 0;
   margin-top: auto;
+  border-top: 1px solid #e6edf4;
+  font-size: 14px;
+}
+
+.doctor-details strong {
+  color: #183153;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.profile-button {
+  display: block;
+  width: 100%;
+  padding: 12px 18px;
+  border: 1px solid #1976c9;
+  border-radius: 9px;
+  background: white;
+  color: #1976c9;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.profile-button:hover {
+  background: #eaf5ff;
 }
 
 .doctor-button {
-  margin-top: 12px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.doctor-profile {
+  margin-top: 16px;
+  padding: 18px;
+  background: #f6faff;
+  border: 1px solid #dce8f3;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.doctor-profile h4 {
+  margin: 0 0 18px;
+  color: #183153;
+  font-size: 17px;
+}
+
+.profile-section {
+  margin-bottom: 16px;
+}
+
+.profile-heading {
+  display: block;
+  margin-bottom: 5px;
+  color: #183153;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.profile-section p,
+.doctor-profile > p {
+  margin: 0;
+  color: #61748a;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.demo-note {
+  display: block;
+  margin-bottom: 12px;
+  color: #61748a;
+  font-size: 11px;
+  font-style: italic;
 }
 
 .error-message {
@@ -282,7 +409,8 @@ a:hover {
   opacity: 0.9;
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible {
   outline: 3px solid #75b9ee;
   outline-offset: 3px;
 }
@@ -312,4 +440,26 @@ a:focus-visible {
     align-items: flex-start;
     flex-direction: column;
   }
+}
+/* Week 13 - Gulsezim */
+/* Navigation to the separate doctor profile */
+
+.doctor-name-link {
+  color: #183153;
+  text-decoration: none;
+}
+
+.doctor-name-link:hover {
+  color: #1976c9;
+  text-decoration: underline;
+}
+
+.profile-button {
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+
+.doctor-grid {
+  align-items: stretch;
 }

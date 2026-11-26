@@ -6,7 +6,10 @@ from .views import (
     logout, change_password, my_profile, my_appointments,
     book_appointment, admin_appointments, cancel_my_appointment,
     deactivate_doctor, reschedule_my_appointment, respond_to_rebooking,
+
     download_doctor_load_report, submit_doctor_review,
+  
+    admin_audit_log,
 )
 
 # Week 12 - Gulsezim
@@ -19,11 +22,17 @@ from .doctor_dashboard import (
     admin_review_leave,
 )
 
+from .notifications import my_notifications, read_notification, choose_alternative
+
 urlpatterns = [
+    path('me/notifications/', my_notifications),
+    path('me/notifications/<int:notification_id>/read/', read_notification),
+    path('me/appointments/alternative/', choose_alternative),
     path('doctors/', doctors_list),
     path('free-slots/', free_slots_list),
     path('appointments/', book_appointment),
     path('admin/appointments/', admin_appointments),
+    path('admin/audit/', admin_audit_log),   # Week 13 - Amina: change history
     path('login/', login),
     path('register/', register),
     path('phone-countries/', phone_countries_list),

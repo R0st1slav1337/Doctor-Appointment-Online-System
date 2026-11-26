@@ -1,0 +1,16 @@
+/* Week 13 - Amina: change history page. The layout uses the shared ui- classes from styles.css. */
+.ui-inline-form {
+  margin-bottom: 16px;
+}
+
+.ui-inline-form .ui-input {
+  max-width: 220px;
+}
+
+.ui-cell-sub {
+  display: block;
+}
+
+.direct {
+  color: #a16b19;
+}
