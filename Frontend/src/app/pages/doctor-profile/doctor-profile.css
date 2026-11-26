@@ -1,0 +1,291 @@
+/* Week 13 - Gulsezim */
+/* Responsive public doctor profile design */
+
+:host {
+  display: block;
+  font-family: Arial, sans-serif;
+  color: #183153;
+}
+
+.profile-page {
+  max-width: 1100px;
+  margin: 30px auto 60px;
+  padding: 0 20px;
+}
+
+.back-link {
+  display: inline-block;
+  color: #1976c9;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  margin-bottom: 25px;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  padding: 40px;
+  margin-bottom: 28px;
+  background: linear-gradient(135deg, #eaf5ff, #f5fbff);
+  border: 1px solid #d8eaf8;
+  border-radius: 22px;
+}
+
+.large-avatar {
+  display: grid;
+  place-items: center;
+  width: 130px;
+  height: 130px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #1976c9, #64b5f6);
+  color: white;
+  font-size: 43px;
+  font-weight: 700;
+  border-radius: 50%;
+  border: 5px solid white;
+  box-shadow: 0 8px 24px rgba(25, 118, 201, 0.15);
+}
+
+.large-avatar.cardiologist {
+  background: linear-gradient(135deg, #be5269, #e98da1);
+}
+
+.large-avatar.dermatologist {
+  background: linear-gradient(135deg, #7252b5, #ae94e3);
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #1976c9;
+}
+
+.doctor-introduction h1 {
+  margin: 12px 0 15px;
+  font-size: clamp(26px, 4vw, 36px);
+  line-height: 1.2;
+}
+
+.doctor-introduction p {
+  margin: 14px 0 0;
+  color: #61748a;
+  font-size: 15px;
+}
+
+.specialty-badge {
+  display: inline-block;
+  padding: 8px 16px;
+  background: #dceeff;
+  color: #1976c9;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.main-information,
+.booking-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.information-card,
+.booking-card,
+.help-card,
+.status-card {
+  padding: 28px;
+  background: white;
+  border: 1px solid #e1eaf2;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(24, 49, 83, 0.03);
+}
+
+.information-card h2,
+.booking-card h2 {
+  margin: 0 0 20px;
+  font-size: 21px;
+}
+
+.information-card p {
+  color: #61748a;
+  line-height: 1.8;
+  font-size: 15px;
+}
+
+.information-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.information-row:last-of-type {
+  border-bottom: none;
+}
+
+.information-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  background: #eaf5ff;
+  color: #1976c9;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+
+.information-row h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.information-row p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.language-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.language-list span {
+  background: #f0f6fc;
+  color: #435a72;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.information-card .demo-note {
+  color: #61748a;
+  font-size: 11px;
+  font-style: italic;
+  margin-bottom: 0;
+}
+
+.booking-card {
+  border-top: 4px solid #1976c9;
+}
+
+.booking-card h2 {
+  margin: 12px 0 24px;
+}
+
+.booking-detail {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 0;
+  border-bottom: 1px solid #edf2f7;
+  font-size: 14px;
+}
+
+.booking-detail span {
+  color: #61748a;
+}
+
+.booking-detail strong {
+  text-align: right;
+}
+
+.booking-detail .price {
+  color: #1976c9;
+  font-size: 23px;
+  white-space: nowrap;
+}
+
+.booking-description {
+  margin: 22px 0;
+  color: #61748a;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.booking-button {
+  display: block;
+  background: #1976c9;
+  color: white;
+  padding: 15px 20px;
+  border-radius: 10px;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.booking-button:hover {
+  background: #125fa7;
+}
+
+.help-card {
+  background: #f6faff;
+}
+
+.help-card h3 {
+  margin: 0 0 15px;
+  font-size: 17px;
+}
+
+.help-card p {
+  margin: 10px 0;
+  color: #61748a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.status-card {
+  text-align: center;
+}
+
+.status-card.error {
+  color: #b42318;
+}
+
+a:focus-visible {
+  outline: 3px solid #75b9ee;
+  outline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-header {
+    flex-direction: column;
+    text-align: center;
+    padding: 28px 20px;
+  }
+
+  .large-avatar {
+    width: 100px;
+    height: 100px;
+    font-size: 34px;
+  }
+
+  .information-card,
+  .booking-card,
+  .help-card {
+    padding: 22px;
+  }
+}

@@ -1,20 +1,31 @@
-
 @if (auth.isLoggedIn()) {
   <section class="member-hero">
     <div>
       <span class="eyebrow">YOUR CLINIC ACCOUNT</span>
       <h1>Welcome back</h1>
-      <p>Signed in as {{ auth.email() }}. Browse doctors or manage your appointments.</p>
+      <p>
+        Signed in as {{ auth.email() }}.
+        Browse doctors or manage your appointments.
+      </p>
     </div>
+
     <div class="member-actions">
-      <a class="primary-button" routerLink="/free-slots">Browse free slots</a>
-      <a class="secondary-button" routerLink="/me">Open profile</a>
+      <a class="primary-button" routerLink="/free-slots">
+        Browse free slots
+      </a>
+
+      <a class="secondary-button" routerLink="/me">
+        Open profile
+      </a>
     </div>
   </section>
 } @else {
   <section class="hero">
     <div class="hero-content">
-      <span class="eyebrow">ONLINE DOCTOR APPOINTMENT SYSTEM</span>
+
+      <span class="eyebrow">
+        ONLINE DOCTOR APPOINTMENT SYSTEM
+      </span>
 
       <h1>Find the right doctor for you</h1>
 
@@ -24,15 +35,25 @@
       </p>
 
       <div class="hero-actions">
-        <a class="primary-button" href="#doctors">Find a doctor</a>
-        <a class="secondary-button" routerLink="/login">Log in</a>
+        <a class="primary-button" href="#doctors">
+          Find a doctor
+        </a>
+
+        <a class="secondary-button" routerLink="/login">
+          Log in
+        </a>
       </div>
     </div>
 
     <div class="hero-info">
       <div class="info-icon">+</div>
+
       <h2>Healthcare made easier</h2>
-      <p>Choose a doctor and find a convenient time for your appointment.</p>
+
+      <p>
+        Choose a doctor and find a convenient time
+        for your appointment.
+      </p>
     </div>
   </section>
 }
@@ -58,11 +79,17 @@
 </section>
 
 <section id="doctors" class="doctors-section">
+
   <div class="section-heading">
     <div>
       <span class="eyebrow">OUR SPECIALISTS</span>
+
       <h2>Available doctors</h2>
-      <p>Choose a doctor to view available appointment times.</p>
+
+      <p>
+        Explore doctor profiles and choose
+        the right specialist for you.
+      </p>
     </div>
 
     @if (lastUpdated(); as updated) {
@@ -79,26 +106,39 @@
   }
 
   <div class="doctor-filters" aria-label="Filter doctors">
+
     <label>
       <span>Search by doctor name</span>
+
       <input
         type="search"
         placeholder="Enter a doctor's name"
         [value]="searchTerm()"
         (input)="searchTerm.set($any($event.target).value)" />
     </label>
+
     <label>
       <span>Specialty</span>
+
       <select
         [value]="selectedSpecialty()"
         (change)="selectedSpecialty.set($any($event.target).value)">
+
         <option value="">All specialties</option>
+
         @for (specialty of specialties(); track specialty) {
-          <option [value]="specialty">{{ specialty }}</option>
+          <option [value]="specialty">
+            {{ specialty }}
+          </option>
         }
+
       </select>
     </label>
-    <span class="results-count">{{ filteredDoctors().length }} doctors</span>
+
+    <span class="results-count">
+      {{ filteredDoctors().length }} doctors
+    </span>
+
   </div>
 
   @if (doctors().length === 0 && !errorMessage()) {
@@ -115,30 +155,93 @@
     </div>
   }
 
+  <!-- Week 13 - Gulsezim -->
+  <!-- Improved doctor cards and separate public profile links -->
+
   <div class="doctor-grid">
+
     @for (doctor of filteredDoctors(); track doctor.doctor_id) {
+
       <article class="doctor-card">
-        <div class="doctor-avatar">+</div>
 
-        <h3>{{ doctor.full_name }}</h3>
+        <div class="doctor-card-top">
 
-        <p class="doctor-label">{{ doctor.specialty_name }}</p>
+          <div
+            class="doctor-avatar"
+            [class.cardiologist]="doctor.specialty_name === 'Cardiologist'"
+            [class.dermatologist]="doctor.specialty_name === 'Dermatologist'">
+
+            {{ getInitials(doctor.full_name) }}
+
+          </div>
+
+          <span class="availability-badge">
+            Active specialist
+          </span>
+
+        </div>
+
+        <!-- Week 13 - Gulsezim: Clickable doctor name -->
+
+        <h3>
+          <a
+            class="doctor-name-link"
+            [routerLink]="['/doctors', doctor.doctor_id]">
+
+            {{ doctor.full_name }}
+
+          </a>
+        </h3>
+
+        <p class="doctor-label">
+          {{ doctor.specialty_name }}
+        </p>
+
+        <!-- Week 13 - Gulsezim: Professional experience -->
+
+        @if (getDoctorProfile(doctor.full_name); as profile) {
+
+          <div class="experience-label">
+            {{ profile.experience }} years of experience
+          </div>
+
+        }
 
         <div class="doctor-details">
+
           <span>Consultation fee</span>
 
           <strong>
             {{ doctor.consultation_fee_kzt }} ₸
           </strong>
+
         </div>
+
+        <!-- Week 13 - Gulsezim: Open separate doctor profile -->
+
+        <a
+          class="profile-button"
+          [routerLink]="['/doctors', doctor.doctor_id]">
+
+          View profile
+
+        </a>
+
+        <!-- Existing appointment booking functionality -->
 
         <a
           class="doctor-button"
           [routerLink]="['/free-slots']"
           [queryParams]="{ doctorId: doctor.doctor_id }">
+
           View free slots
+
         </a>
+
       </article>
+
     }
+
   </div>
+
 </section>
