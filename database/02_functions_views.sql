@@ -324,3 +324,72 @@ DROP TRIGGER IF EXISTS trg_cancel_future_bookings_on_deactivation ON doctors;
 CREATE TRIGGER trg_cancel_future_bookings_on_deactivation
 AFTER UPDATE OF is_active ON doctors
 FOR EACH ROW EXECUTE FUNCTION cancel_future_bookings_on_deactivation();
+
+-- Week 13 - Amina: appointment change history (audit log).
+-- SECURITY DEFINER: the function runs with the rights of its owner (postgres), so the trigger can write to
+-- appointment_audit although the site role clinic_app has no INSERT on it. The site cannot write fake rows
+-- or hide changes - only the database itself writes the history. search_path is fixed for safety.
+-- "Who" = app.user, set by Django for each logged-in request (Backend/api/authentication.py);
+-- if empty (DataGrip, scripts), the database user is written.
+CREATE OR REPLACE FUNCTION log_appointment_change()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+    who    varchar(150) := COALESCE(NULLIF(current_setting('app.user', true), ''), session_user);
+    action varchar(20);
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        action := 'created';
+    ELSIF NEW.status IS DISTINCT FROM OLD.status THEN
+        action := 'status_changed';
+    ELSIF NEW.slot_id IS DISTINCT FROM OLD.slot_id THEN
+        action := 'slot_changed';
+    ELSIF NEW.rebooking_status IS DISTINCT FROM OLD.rebooking_status THEN
+        action := 'rebooking_changed';
+    ELSIF NEW.reason IS DISTINCT FROM OLD.reason THEN
+        action := 'reason_changed';
+    ELSE
+        RETURN NULL;   -- nothing important changed
+    END IF;
+
+    INSERT INTO appointment_audit(appointment_id, action, old_status, new_status, old_slot_id, new_slot_id,
+                                  old_rebooking, new_rebooking, changed_by, db_user)
+    VALUES (NEW.appointment_id, action,
+            CASE WHEN TG_OP = 'UPDATE' THEN OLD.status END, NEW.status,
+            CASE WHEN TG_OP = 'UPDATE' THEN OLD.slot_id END, NEW.slot_id,
+            CASE WHEN TG_OP = 'UPDATE' THEN OLD.rebooking_status END, NEW.rebooking_status,
+            who, session_user);
+    RETURN NULL;
+END $$;
+
+DROP TRIGGER IF EXISTS trg_appointments_audit ON appointments;
+CREATE TRIGGER trg_appointments_audit
+    AFTER INSERT OR UPDATE ON appointments
+    FOR EACH ROW EXECUTE FUNCTION log_appointment_change();
+
+-- The history cannot be edited or deleted - by anybody, the owner included.
+CREATE OR REPLACE FUNCTION forbid_audit_change()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'appointment_audit is read-only: the change history cannot be edited or deleted'
+          USING ERRCODE = '42501';
+END $$;
+
+DROP TRIGGER IF EXISTS trg_appointment_audit_readonly ON appointment_audit;
+CREATE TRIGGER trg_appointment_audit_readonly
+    BEFORE UPDATE OR DELETE ON appointment_audit
+    FOR EACH ROW EXECUTE FUNCTION forbid_audit_change();
+
+-- Readable history for the admin page: who, when, what, with the doctor and the time of the slot.
+CREATE OR REPLACE VIEW v_appointment_history AS
+SELECT h.audit_id, h.appointment_id, h.action, h.old_status, h.new_status,
+       h.old_rebooking, h.new_rebooking, h.changed_by, h.db_user, h.changed_at,
+       p.full_name AS patient_name,
+       d.full_name AS doctor_name,
+       t.slot_date, t.start_time,
+       ot.slot_date AS old_slot_date, ot.start_time AS old_start_time
+FROM appointment_audit h
+JOIN appointments a      ON a.appointment_id = h.appointment_id
+JOIN patients p          ON p.patient_id = a.patient_id
+JOIN time_slots t        ON t.slot_id = h.new_slot_id
+JOIN doctors d           ON d.doctor_id = t.doctor_id
+LEFT JOIN time_slots ot  ON ot.slot_id = h.old_slot_id AND h.old_slot_id <> h.new_slot_id;   -- only if the time changed

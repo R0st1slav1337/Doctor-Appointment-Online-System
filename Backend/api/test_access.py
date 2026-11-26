@@ -8,6 +8,7 @@
    Each "foreign" case is checked twice: the answer code AND that the data in the database did not change.
    A positive case next to it (the owner can do it) shows that the test is not empty.
 """
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -31,6 +32,8 @@ PROTECTED = [
     ('post', '/api/me/appointments/reschedule/', {'patient'}),
     ('post', '/api/me/appointments/rebooking/', {'patient'}),
     ('get', '/api/admin/appointments/', {'admin'}),
+    ('post', '/api/admin/appointments/', {'admin'}),
+    ('get', '/api/admin/audit/', {'admin'}),
     ('get', '/api/admin/patients/', {'admin'}),
     ('post', '/api/admin/appointments/book/', {'admin'}),
     ('get', '/api/admin/doctors/', {'admin'}),
@@ -52,9 +55,30 @@ PROTECTED = [
 LOGIN_ONLY = [
     ('get', '/api/me/', None),
     ('get', '/api/me/profile/', None),
+    ('patch', '/api/me/profile/', None),
     ('post', '/api/me/password/', None),
     ('post', '/api/logout/', None),
 ]
+
+# open for everybody, no login (the list of doctors and free slots, login, registration)
+PUBLIC = [
+    ('get', '/api/doctors/'),
+    ('get', '/api/free-slots/'),
+    ('get', '/api/phone-countries/'),
+    ('post', '/api/login/'),
+    ('post', '/api/register/'),
+]
+
+
+def all_api_endpoints():
+    """Every (method, url) the API really has, read from api/urls.py. <int:...> becomes 1."""
+    from . import urls
+    endpoints = []
+    for pattern in urls.urlpatterns:
+        url = '/api/' + re.sub(r'<int:\w+>', '1', str(pattern.pattern))
+        methods = [m for m in pattern.callback.cls.http_method_names if m != 'options']
+        endpoints += [(method, url) for method in methods]
+    return endpoints
 
 
 def make_user(email, role=None, password='Str0ng-Pass-77'):
@@ -95,6 +119,19 @@ class AccessMatrixTests(TestCase):
         for method, url, _ in PROTECTED:
             response = getattr(client_with(self.no_role_token), method)(url, {}, format='json')
             self.assertEqual(response.status_code, 403, f'{method.upper()} {url}')
+
+    # Week 13 - Amina: nobody can add an endpoint and forget about access rules
+    def test_every_endpoint_is_in_the_access_lists(self):
+        listed = {(m, u) for m, u, _ in PROTECTED + LOGIN_ONLY} | set(PUBLIC)
+        missing = [f'{m.upper()} {u}' for m, u in all_api_endpoints() if (m, u) not in listed]
+        self.assertEqual(missing, [], 'add these endpoints to PROTECTED, LOGIN_ONLY or PUBLIC in test_access.py')
+
+    def test_every_non_public_endpoint_needs_login(self):
+        for method, url in all_api_endpoints():
+            if (method, url) in PUBLIC:
+                continue
+            response = getattr(client_with(), method)(url, {}, format='json')
+            self.assertEqual(response.status_code, 401, f'{method.upper()} {url}')
 
     def test_made_up_token_gets_401(self):
         for method, url, _ in PROTECTED + LOGIN_ONLY:
@@ -358,3 +395,50 @@ class OwnDataTests(TestCase):
         response = client_with(self.token_admin).post('/api/admin/appointments/book/', {
             'patient_id': 999999, 'slot_id': self.free_slot_same_doctor}, format='json')
         self.assertEqual(response.status_code, 404)
+
+    # --- change history (Week 13 - Amina) ------------------------------------------------------
+
+    def history_of(self, appointment_id):
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT action, old_status, new_status, changed_by FROM appointment_audit
+                              WHERE appointment_id = %s ORDER BY audit_id""", [appointment_id])
+            return cursor.fetchall()
+
+    def test_history_records_who_cancelled(self):
+        client_with(self.token_a).post('/api/me/appointments/cancel/',
+                                       {'appointment_id': self.appointment_a}, format='json')
+        self.assertIn(('status_changed', 'booked', 'cancelled', 'a@mail.test'), self.history_of(self.appointment_a))
+
+    def test_history_records_doctor_and_admin(self):
+        client_with(self.token_doc1).post('/api/doctor/appointments/mark/', {
+            'appointment_id': self.past_visit_a, 'status': 'completed'}, format='json')
+        self.assertIn(('status_changed', 'booked', 'completed', 'a.nurtaeva@clinic.test'),
+                      self.history_of(self.past_visit_a))
+        response = client_with(self.token_admin).post('/api/admin/appointments/book/', {
+            'patient_id': self.patient_b, 'slot_id': self.free_slot_same_doctor}, format='json')
+        self.assertEqual(self.history_of(response.data['appointment_id'])[0][0::3],
+                         ('created', 'admin@clinic.test'))
+
+    def test_foreign_attempt_leaves_no_history(self):
+        before = self.history_of(self.appointment_a)
+        client_with(self.token_b).post('/api/me/appointments/cancel/',
+                                       {'appointment_id': self.appointment_a}, format='json')
+        self.assertEqual(self.history_of(self.appointment_a), before)
+
+    def test_admin_sees_history_of_one_appointment(self):
+        client_with(self.token_a).post('/api/me/appointments/cancel/',
+                                       {'appointment_id': self.appointment_a}, format='json')
+        response = client_with(self.token_admin).get('/api/admin/audit/',
+                                                     {'appointment_id': self.appointment_a})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual({row['appointment_id'] for row in response.data}, {self.appointment_a})
+        self.assertEqual([row['action'] for row in response.data][:2], ['status_changed', 'created'])
+        self.assertEqual(response.data[0]['changed_by'], 'a@mail.test')
+        self.assertEqual(client_with(self.token_admin).get('/api/admin/audit/', {'appointment_id': 'x'}).status_code,
+                         400)
+
+    def test_site_user_is_cleared_after_request(self):
+        client_with(self.token_a).get('/api/me/appointments/')
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT current_setting('app.user', true)")
+            self.assertIn(cursor.fetchone()[0], ('', None))

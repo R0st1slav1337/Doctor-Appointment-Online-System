@@ -7,6 +7,7 @@ import { Me } from './pages/me/me';
 import { roleGuard } from './services/AuthService';
 import { AdminDoctors } from './pages/admin-doctors/admin-doctors';
 import { Reports } from './pages/reports/reports';
+import { AdminAudit } from './pages/admin-audit/admin-audit';
 
 // Week 12 - Gulsezim
 // Doctor Dashboard: only doctors can access their personal page.
@@ -44,6 +45,13 @@ export const routes: Routes = [
     path: 'admin/doctors',
     component: AdminDoctors,
     title: 'Manage Doctors',
+    canActivate: [roleGuard('admin')]
+  },
+  // Week 13 - Amina: change history of appointments (audit log)
+  {
+    path: 'admin/audit',
+    component: AdminAudit,
+    title: 'Change history',
     canActivate: [roleGuard('admin')]
   },
 

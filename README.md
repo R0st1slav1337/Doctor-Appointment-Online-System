@@ -151,6 +151,31 @@ check that `99_tests.sql` gives `failed = 0`.
 ## Week 13: who did what
 - Administrator part: booking for a patient, rescheduling any appointment (same doctor or same specialty),
   editing the doctor profile, reactivating doctors, login block for deactivated doctors - Rostislav
+- Change history of appointments (`appointment_audit`, admin page "History"), security settings for the real
+  server (`check --deploy` clean), test that every endpoint is in the access lists, section "Security" below - Amina
+
+## Security (how it works)
+Every request to the API goes through the same checks, from the browser down to the database:
+
+1. **HTTPS** (real server, `DJANGO_DEBUG=0`): http is redirected to https, HSTS tells the browser to use only https,
+   cookies are https-only, the site cannot be framed. Without `DJANGO_SECRET_KEY` the server refuses to start.
+   Check: `python manage.py check --deploy` -> no issues.
+2. **Who are you** - `Authorization: Token ...` (`api/authentication.py`). No token or an unknown one -> 401.
+   A token is valid 24 hours (`TOKEN_TTL_HOURS`); log out and password change delete it on the server.
+   Login: max 5 attempts per minute per IP, then 429 with the seconds to wait.
+3. **What may you do** - `role_required` (`api/roles.py`): patient, doctor, admin, manager. Wrong role -> 403.
+4. **Whose data** - a patient or doctor is taken from the token, never from the request: own appointments only
+   (the SQL functions also check the owner).
+5. **Database role** - the site connects as `clinic_app` (`database/03_roles.sql`): read and write what it needs,
+   no DELETE, no DROP/ALTER/CREATE. `migrate` and `setup_roles` run as the owner.
+6. **History** - every booking, cancellation, move, confirmation and visit result is written to
+   `appointment_audit` by a database trigger, with the user's email (`app.user`, set per request) or the database
+   user for direct changes. The site can only read it (admin page "History"); nobody can edit or delete it.
+
+Passwords: never in the clinic tables, only a salted Argon2id hash in `auth_user.password`.
+Tests: `api/test_access.py` (401/403 for every endpoint - a new endpoint that is not in the lists fails the test;
+foreign appointments on the real schema; token expiry; history), `api/tests.py` (passwords),
+`database/99_tests.sql` (clinic_app rights, history is read-only).
 
 ## Rules
 - Do not commit passwords. Use `$env:DB_PASSWORD`.
