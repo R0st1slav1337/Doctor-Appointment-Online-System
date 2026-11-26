@@ -23,6 +23,7 @@ export class Reports implements OnInit {
   rows = signal<LoadRow[]>([]);
   errorMessage = signal('');
   loading = signal(true);
+  downloading = signal(false);
   totalBooked = computed(() => this.rows().reduce((sum, row) => sum + row.booked_appointments, 0));
   totalSlots = computed(() => this.rows().reduce((sum, row) => sum + row.total_slots, 0));
   averageLoad = computed(() => this.totalSlots()
@@ -44,5 +45,24 @@ export class Reports implements OnInit {
   utilizationLabel(row: LoadRow): string {
     const load = this.percent(row);
     return load >= 80 ? 'High' : load >= 50 ? 'Moderate' : 'Available';
+  }
+
+  downloadReport(): void {
+    this.downloading.set(true);
+    this.http.get(`${API}/reports/doctor-load/download/`, { responseType: 'blob' }).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'doctor-workload-report.xlsx';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.downloading.set(false);
+      },
+      error: () => {
+        this.errorMessage.set('Could not download the Excel report. Please try again.');
+        this.downloading.set(false);
+      }
+    });
   }
 }

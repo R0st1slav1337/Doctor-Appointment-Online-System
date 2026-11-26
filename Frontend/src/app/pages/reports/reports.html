@@ -5,7 +5,12 @@
       <h1>Manager Dashboard</h1>
       <p class="subtitle">Doctor schedule workload starting today.</p>
     </div>
-    <span class="live-badge"><span></span> Schedule data</span>
+    <div class="header-actions">
+      <button class="download-button" type="button" [disabled]="downloading()" (click)="downloadReport()">
+        {{ downloading() ? 'Preparing Excel…' : 'Download Excel' }}
+      </button>
+      <span class="live-badge"><span></span> Schedule data</span>
+    </div>
   </header>
 
   @if (errorMessage()) {

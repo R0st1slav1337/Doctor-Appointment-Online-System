@@ -50,3 +50,10 @@
 .password-form .ui-alert {
   margin: 0;
 }
+.review-form, .saved-review { display: grid; gap: 8px; max-width: 520px; padding: 14px; background: #f7faff; border: 1px solid #e1edf8; border-radius: 10px; }
+.review-form label { color: #52677d; font-size: 12px; font-weight: 600; }
+.review-form textarea { resize: vertical; }
+.saved-review strong { color: #52677d; font-size: 13px; }
+.saved-review strong span { color: #c58a1b; letter-spacing: 2px; }
+.saved-review p { margin: 0; color: #52677d; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-row > td { background: #fbfdff; }

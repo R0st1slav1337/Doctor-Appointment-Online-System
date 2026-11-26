@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.models import Q
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
@@ -28,7 +29,29 @@ from .authentication import expires_at, issue_token
 @authentication_classes([])
 def doctors_list(request):
     doctors = Doctors.objects.filter(is_active=True).select_related('specialty').order_by('full_name')
-    return Response(DoctorSerializer(doctors, many=True).data)
+    data = DoctorSerializer(doctors, many=True).data
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT doctor_id, round(avg(rating)::numeric, 1), count(*)::integer
+            FROM doctor_reviews GROUP BY doctor_id
+        """)
+        ratings = {row[0]: (float(row[1]), row[2]) for row in cursor.fetchall()}
+        cursor.execute("""
+            SELECT doctor_id, comment FROM (
+                SELECT doctor_id, comment, row_number() OVER (
+                    PARTITION BY doctor_id ORDER BY created_at DESC, review_id DESC
+                ) AS review_order FROM doctor_reviews
+            ) ranked WHERE review_order <= 3
+        """)
+        latest_reviews = {}
+        for doctor_id, comment in cursor.fetchall():
+            latest_reviews.setdefault(doctor_id, []).append(comment)
+    for doctor in data:
+        average, count = ratings.get(doctor['doctor_id'], (None, 0))
+        doctor['average_rating'] = average
+        doctor['rating_count'] = count
+        doctor['latest_reviews'] = latest_reviews.get(doctor['doctor_id'], [])
+    return Response(data)
 
 # Task 10 - Altynai: free slots endpoint for the auto-refreshing slots page
 @api_view(['GET'])
@@ -496,6 +519,106 @@ def doctor_load_report(request):
         rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
     return Response(rows)
 
+
+@api_view(['GET'])
+@role_required('admin', 'manager')
+def download_doctor_load_report(request):
+    """Download the same aggregated workload data shown on the manager report."""
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT doctor_id, doctor_name,
+                   sum(booked_appointments)::integer AS booked_appointments,
+                   sum(total_slots)::integer AS total_slots
+            FROM v_doctor_load WHERE slot_date >= clinic_today()
+            GROUP BY doctor_id, doctor_name ORDER BY doctor_name
+        """)
+        rows = cursor.fetchall()
+
+    from io import BytesIO
+    from zipfile import ZIP_DEFLATED, ZipFile
+    from xml.sax.saxutils import escape
+
+    values = [['Doctor', 'Booked appointments', 'Total slots', 'Workload (%)']]
+    values.extend([[name, booked, total, min(100, round(100 * booked / total)) if total else 0]
+                   for _, name, booked, total in rows])
+
+    def make_cell(value, column, row):
+        address = f'{column}{row}'
+        if isinstance(value, (int, float)):
+            return f'<c r="{address}"><v>{value}</v></c>'
+        return f'<c r="{address}" t="inlineStr"><is><t>{escape(str(value))}</t></is></c>'
+
+    sheet_rows = []
+    for row_number, values_row in enumerate(values, 1):
+        cells = ''.join(make_cell(value, chr(65 + index), row_number)
+                        for index, value in enumerate(values_row))
+        sheet_rows.append(f'<row r="{row_number}">{cells}</row>')
+    worksheet = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                 '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                 '<sheetData>' + ''.join(sheet_rows) + '</sheetData></worksheet>')
+    content_types = ('<?xml version="1.0" encoding="UTF-8"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '</Types>')
+    root_rels = ('<?xml version="1.0" encoding="UTF-8"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        '</Relationships>')
+    workbook_xml = ('<?xml version="1.0" encoding="UTF-8"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets><sheet name="Doctor workload" sheetId="1" r:id="rId1"/></sheets></workbook>')
+    workbook_rels = ('<?xml version="1.0" encoding="UTF-8"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        '</Relationships>')
+    output = BytesIO()
+    with ZipFile(output, 'w', ZIP_DEFLATED) as xlsx:
+        xlsx.writestr('[Content_Types].xml', content_types)
+        xlsx.writestr('_rels/.rels', root_rels)
+        xlsx.writestr('xl/workbook.xml', workbook_xml)
+        xlsx.writestr('xl/_rels/workbook.xml.rels', workbook_rels)
+        xlsx.writestr('xl/worksheets/sheet1.xml', worksheet)
+    response = HttpResponse(output.getvalue(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = 'attachment; filename="doctor-workload-report.xlsx"'
+    return response
+
+
+@api_view(['POST'])
+@role_required('patient')
+def submit_doctor_review(request):
+    try:
+        appointment_id = int(request.data.get('appointment_id'))
+        rating = int(request.data.get('rating'))
+    except (TypeError, ValueError):
+        return Response({'detail': 'Choose an appointment and a rating from 1 to 5.'}, status=400)
+    comment = str(request.data.get('comment', '')).strip()
+    if not 1 <= rating <= 5:
+        return Response({'detail': 'Rating must be between 1 and 5.'}, status=400)
+    if not comment or len(comment) > 1000:
+        return Response({'detail': 'Write a review of up to 1000 characters.'}, status=400)
+    patient = Patients.objects.filter(email=request.user.username).first()
+    if patient is None:
+        return Response({'detail': 'Patient profile was not found.'}, status=404)
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                INSERT INTO doctor_reviews (appointment_id, patient_id, doctor_id, rating, comment)
+                SELECT a.appointment_id, a.patient_id, t.doctor_id, %s, %s
+                FROM appointments a JOIN time_slots t ON t.slot_id = a.slot_id
+                WHERE a.appointment_id = %s AND a.patient_id = %s AND a.status = 'completed'
+                RETURNING review_id
+            """, [rating, comment, appointment_id, patient.patient_id])
+            result = cursor.fetchone()
+    except IntegrityError:
+        return Response({'detail': 'You have already reviewed this appointment.'}, status=409)
+    if result is None:
+        return Response({'detail': 'Only your completed appointments can be reviewed.'}, status=404)
+    return Response({'review_id': result[0], 'detail': 'Thank you for your review.'}, status=201)
+
 # ---- Task 11 - Amina: account security and the patient's contacts ----------------------
 
 # Log out on the SERVER: the token is deleted, so a copied token stops working too.
@@ -594,12 +717,14 @@ def my_appointments(request):
     with connection.cursor() as cursor:
         cursor.execute("""
             SELECT a.appointment_id, a.status, a.rebooking_status, a.reason, t.slot_date, t.start_time, t.end_time,
-                   d.doctor_id, d.full_name AS doctor_name, s.name AS specialty, d.room_number
+                   d.doctor_id, d.full_name AS doctor_name, s.name AS specialty, d.room_number,
+                   r.rating AS my_rating, r.comment AS my_review
             FROM appointments a
             JOIN patients p    ON p.patient_id = a.patient_id
             JOIN time_slots t  ON t.slot_id = a.slot_id
             JOIN doctors d     ON d.doctor_id = t.doctor_id
             JOIN specialties s ON s.specialty_id = d.specialty_id
+            LEFT JOIN doctor_reviews r ON r.appointment_id = a.appointment_id
             WHERE p.email = %s
             ORDER BY t.slot_date DESC, t.start_time DESC
         """, [request.user.username])

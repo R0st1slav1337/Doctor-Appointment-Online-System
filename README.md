@@ -8,7 +8,7 @@ Python 3.12+, Node.js 20+, Angular CLI (`npm install -g @angular/cli`), PostgreS
 ## 1. Database
 1. Create an empty database `clinic` (DataGrip or `psql -U postgres -c "CREATE DATABASE clinic"`).
 2. Run in `clinic`, strictly in this order (each file as a whole script):
-   `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql`, `database/04_seed.sql`.
+   `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql`, `database/04_seed.sql`, then `database/05_doctor_reviews.sql`.
    `03_roles.sql` creates the limited role `clinic_app` that the app runs as (see "Backend"). Run it after `02`.
 3. Check: run `database/99_tests.sql`. It must end with `failed = 0`. Test data is rolled back.
 4. The database changed after a `git pull`? Recreate it: run `database/00_reset.sql` (deletes everything), then steps 2-3 again.
@@ -22,6 +22,7 @@ What the database does by itself:
   earlier than the original one). If there is no such slot, the old booking stays cancelled. Past and completed
   appointments are kept. Booking an inactive doctor is rejected. Patients are not notified yet.
 - **Phone:** stored as `+` and digits (E.164); the country is chosen from `phone_countries` and the length is checked per country.
+- **Doctor reviews:** after a doctor marks an appointment completed, its patient can leave one 1–5 star rating and a written review. The home page displays the average and recent comments. On an existing database, run `database/05_doctor_reviews.sql` once.
 - **Passwords:** never stored in the clinic tables. The only copy is a salted Argon2id hash in the Django login account
   (`auth_user.password`). Login: max 5 attempts per minute per IP (429 after that, the login page shows a countdown).
   Log out deletes the token on the server. A login token is valid for 24 hours (`TOKEN_TTL_HOURS`), then the site asks to

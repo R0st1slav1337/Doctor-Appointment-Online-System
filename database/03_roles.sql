@@ -27,6 +27,12 @@ GRANT USAGE ON SCHEMA public, extensions TO clinic_app, clinic_report;
 -- Allow the application to manage doctor leave requests.
 -- Application: read and write what it needs, but no DELETE and no schema changes.
 GRANT SELECT, INSERT, UPDATE ON patients, doctors, specialties, time_slots, appointments, weekly_schedules, doctor_unavailability, doctor_leave_requests TO clinic_app;
+DO $$
+BEGIN
+    IF to_regclass('public.doctor_reviews') IS NOT NULL THEN
+        EXECUTE 'GRANT SELECT, INSERT ON doctor_reviews TO clinic_app';
+    END IF;
+END $$;
 
 GRANT SELECT ON v_free_slots, v_doctor_load TO clinic_app;
 GRANT SELECT ON phone_countries TO clinic_app, clinic_report;

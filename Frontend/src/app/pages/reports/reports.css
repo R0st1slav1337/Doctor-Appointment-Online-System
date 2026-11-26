@@ -6,6 +6,10 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 36px); letter-spacing: -0.8px; }
 .subtitle { margin: 9px 0 0; color: #718096; font-size: 15px; }
 .live-badge { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; color: #49705a; background: #effaf3; border: 1px solid #d8f0df; border-radius: 999px; font-size: 12px; white-space: nowrap; }
 .live-badge span { width: 7px; height: 7px; border-radius: 50%; background: #31a46c; }
+.header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.download-button { padding: 10px 15px; color: #fff; background: #1976c9; border: 1px solid #1976c9; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.download-button:hover:not(:disabled) { background: #125fa4; }
+.download-button:disabled { opacity: .65; cursor: wait; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
 .metric-card { min-width: 0; padding: 20px; background: #fff; border: 1px solid #e4ebf2; border-radius: 14px; box-shadow: 0 3px 12px rgba(24,49,83,.035); }
 .metric-icon { display: grid; place-items: center; width: 35px; height: 35px; margin-bottom: 16px; border-radius: 10px; font-size: 19px; font-weight: 700; }
@@ -48,4 +52,4 @@ td:first-child { display: flex; align-items: center; gap: 10px; min-width: 220px
 .empty-state p { margin: 0; font-size: 12px; }
 .report-error { padding: 14px 16px; color: #b42318; background: #fff0f0; border: 1px solid #f3d0cd; border-radius: 10px; }
 @media (max-width: 900px) { .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .report-page { margin: 24px 0 48px; } }
-@media (max-width: 600px) { .report-header { align-items: flex-start; flex-direction: column; } .metric-grid { gap: 10px; } .metric-card { padding: 15px; } .metric-card strong { font-size: 26px; } .panel-heading { align-items: flex-start; padding: 18px; } th, td { padding-right: 14px; padding-left: 14px; } }
+@media (max-width: 600px) { .report-header { align-items: flex-start; flex-direction: column; } .header-actions { align-items: flex-start; flex-direction: column; } .metric-grid { gap: 10px; } .metric-card { padding: 15px; } .metric-card strong { font-size: 26px; } .panel-heading { align-items: flex-start; padding: 18px; } th, td { padding-right: 14px; padding-left: 14px; } }

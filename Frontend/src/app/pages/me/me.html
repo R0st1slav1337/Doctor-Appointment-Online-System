@@ -105,6 +105,12 @@
             }
           </div>
         }
+        @if (reviewNotice() || reviewError()) {
+          <div class="ui-card-body alerts-body">
+            @if (reviewNotice()) { <p class="ui-alert ui-alert-success" role="status">{{ reviewNotice() }}</p> }
+            @if (reviewError()) { <p class="ui-alert ui-alert-error" role="alert">{{ reviewError() }}</p> }
+          </div>
+        }
 
         @if (appointments().length === 0) {
           <p class="ui-empty">You have no appointments yet.</p>
@@ -162,6 +168,40 @@
                       </div>
                     </td>
                   </tr>
+                  @if (a.status === 'completed') {
+                    <tr class="review-row">
+                      <td colspan="6">
+                        @if (a.my_rating) {
+                          <div class="saved-review">
+                            <strong>Your review: <span aria-label="rating out of five">{{ '★'.repeat(a.my_rating) }}{{ '☆'.repeat(5 - a.my_rating) }}</span></strong>
+                            <p>{{ a.my_review }}</p>
+                          </div>
+                        } @else {
+                          <form class="review-form" (ngSubmit)="submitReview(a.appointment_id)">
+                            <strong>How was your visit with {{ a.doctor_name }}?</strong>
+                            <label for="review-rating-{{ a.appointment_id }}">Rating</label>
+                            <select class="ui-input" id="review-rating-{{ a.appointment_id }}"
+                              name="review-rating-{{ a.appointment_id }}" [(ngModel)]="reviewRatings[a.appointment_id]" required>
+                              <option [ngValue]="undefined" disabled>Select 1–5 stars</option>
+                              <option [ngValue]="5">★★★★★ — Excellent</option>
+                              <option [ngValue]="4">★★★★☆ — Good</option>
+                              <option [ngValue]="3">★★★☆☆ — Average</option>
+                              <option [ngValue]="2">★★☆☆☆ — Poor</option>
+                              <option [ngValue]="1">★☆☆☆☆ — Very poor</option>
+                            </select>
+                            <label for="review-comment-{{ a.appointment_id }}">Your review</label>
+                            <textarea class="ui-input" id="review-comment-{{ a.appointment_id }}"
+                              name="review-comment-{{ a.appointment_id }}" [(ngModel)]="reviewComments[a.appointment_id]"
+                              maxlength="1000" rows="3" placeholder="Share your experience" required></textarea>
+                            <button class="ui-btn ui-btn-primary" type="submit"
+                              [disabled]="submittingReviewId() === a.appointment_id || !reviewRatings[a.appointment_id] || !reviewComments[a.appointment_id]?.trim()">
+                              {{ submittingReviewId() === a.appointment_id ? 'Sending…' : 'Send review' }}
+                            </button>
+                          </form>
+                        }
+                      </td>
+                    </tr>
+                  }
                   @if (reschedulingId() === a.appointment_id) {
                     <tr class="ui-inline-row">
                       <td colspan="6">
