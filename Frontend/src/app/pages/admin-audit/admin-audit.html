@@ -1,83 +1,117 @@
-<main class="ui-page">
-  <header class="ui-page-header">
-    <p class="ui-eyebrow">CLINIC ADMINISTRATION</p>
-    <h1>Change history</h1>
-    <p class="ui-subtitle">
-      Every booking, cancellation, move and visit result - who did it and when.
-      Written by the database itself, so it cannot be edited or deleted.
-    </p>
-  </header>
+<!-- Week 13 - Amina: change history of appointments.
+     Week 14 - Rostislav: shown as the "History" tab of the admin panel (the header comes from the layout). -->
+<p class="ui-subtitle page-intro">
+  Every booking, cancellation, move and visit result - who did it and when.
+  Written by the database itself, so it cannot be edited or deleted.
+</p>
 
-  @if (errorMessage()) {
-    <p class="ui-alert ui-alert-error" role="alert">{{ errorMessage() }}</p>
-  }
+@if (errorMessage()) {
+  <p class="ui-alert ui-alert-error" role="alert">{{ errorMessage() }}</p>
+}
 
-  <section class="ui-card">
-    <div class="ui-card-header">
-      <div>
-        <h2>{{ shownFilter() ? 'Appointment #' + shownFilter() : 'Latest changes' }}</h2>
-        <p>{{ shownFilter() ? 'Full history of one appointment, newest first.' : 'The latest 200 changes, newest first.' }}</p>
+<section class="ui-card">
+  <div class="ui-card-header">
+    <div>
+      <h2>{{ cardTitle() }}</h2>
+      <p>{{ shownAppointment() !== null ? 'Full history of one appointment, newest first.' : 'Up to 200 changes, newest first.' }}</p>
+    </div>
+    <span class="ui-count">{{ rows().length }}</span>
+  </div>
+
+  <div class="ui-card-body">
+    <!-- Week 14 - Rostislav: search by patient, doctor, specialty, type of change and visit date -->
+    <form class="search-form" (ngSubmit)="search()">
+      <div class="ui-form-grid">
+        <label class="ui-field ui-field-wide">Search
+          <input name="q" [(ngModel)]="filters.q" maxlength="100"
+                 placeholder="Patient name, email or phone, doctor name or appointment number">
+        </label>
+        <label class="ui-field">Specialty
+          <select name="specialty_id" [(ngModel)]="filters.specialty_id" (ngModelChange)="filters.doctor_id = null">
+            <option [ngValue]="null">All specialties</option>
+            @for (s of specialties(); track s.specialty_id) {
+              <option [ngValue]="s.specialty_id">{{ s.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="ui-field">Doctor
+          <select name="doctor_id" [(ngModel)]="filters.doctor_id">
+            <option [ngValue]="null">All doctors</option>
+            @for (d of doctorOptions(); track d.doctor_id) {
+              <option [ngValue]="d.doctor_id">{{ d.full_name }}</option>
+            }
+          </select>
+        </label>
+        <label class="ui-field">Type of change
+          <select name="action" [(ngModel)]="filters.action">
+            <option value="">All changes</option>
+            @for (a of actions; track a.value) {
+              <option [value]="a.value">{{ a.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="ui-field">Visit date from
+          <input type="date" name="date_from" [(ngModel)]="filters.date_from">
+        </label>
+        <label class="ui-field">Visit date to
+          <input type="date" name="date_to" [(ngModel)]="filters.date_to">
+        </label>
       </div>
-      <span class="ui-count">{{ rows().length }}</span>
-    </div>
-
-    <div class="ui-card-body">
-      <form class="ui-inline-form" (ngSubmit)="load()">
-        <input class="ui-input" name="appointment" [(ngModel)]="appointmentFilter" inputmode="numeric"
-               placeholder="Appointment number" aria-label="Appointment number">
-        <button class="ui-btn ui-btn-primary" type="submit">Show</button>
-        @if (shownFilter()) {
-          <button class="ui-btn ui-btn-soft" type="button" (click)="showAll()">Show all</button>
+      <div class="ui-form-actions">
+        <button class="ui-btn ui-btn-primary" type="submit">Search</button>
+        @if (searchActive()) {
+          <button class="ui-btn ui-btn-soft" type="button" (click)="reset()">Show all</button>
         }
-      </form>
+      </div>
+    </form>
 
-      @if (loading()) {
-        <p class="ui-empty">Loading…</p>
-      } @else if (rows().length === 0) {
-        <p class="ui-empty">No changes yet.</p>
-      } @else {
-        <div class="ui-table-scroll">
-          <table class="ui-table">
-            <thead>
+    @if (loading()) {
+      <p class="ui-empty">Loading…</p>
+    } @else if (rows().length === 0) {
+      <p class="ui-empty">{{ searchActive() ? 'Nothing found. Try other filters.' : 'No changes yet.' }}</p>
+    } @else {
+      <div class="ui-table-scroll">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Appointment</th>
+              <th>What changed</th>
+              <th>Who</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.audit_id) {
               <tr>
-                <th>When</th>
-                <th>Appointment</th>
-                <th>What changed</th>
-                <th>Who</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.audit_id) {
-                <tr>
-                  <td>
-                    <span class="ui-cell-strong">{{ row.changed_at | date: 'dd.MM.yyyy' }}</span>
-                    <span class="ui-cell-sub">{{ row.changed_at | date: 'HH:mm:ss' }}</span>
-                  </td>
-                  <td>
-                    <button class="ui-btn-link" type="button" (click)="showOne(row.appointment_id)">
-                      #{{ row.appointment_id }}
-                    </button>
-                    <span class="ui-cell-sub">{{ row.patient_name }} · {{ row.doctor_name }}</span>
-                    <span class="ui-cell-sub">
-                      {{ row.slot_date | date: 'dd.MM.yyyy' }} {{ row.start_time.slice(0, 5) }}
-                      @if (row.old_slot_date) {
-                        (was {{ row.old_slot_date | date: 'dd.MM' }} {{ row.old_start_time?.slice(0, 5) }})
-                      }
-                    </span>
-                  </td>
-                  <td><span [class]="'ui-badge ' + badgeClass(row)">{{ actionLabel(row) }}</span></td>
-                  <td>
-                    <span class="ui-cell-strong">{{ row.changed_by }}</span>
-                    @if (isDirect(row)) {
-                      <span class="ui-cell-sub direct">directly in the database</span>
+                <td>
+                  <span class="ui-cell-strong">{{ row.changed_at | date: 'dd.MM.yyyy' }}</span>
+                  <span class="ui-cell-sub">{{ row.changed_at | date: 'HH:mm:ss' }}</span>
+                </td>
+                <td>
+                  <button class="ui-btn-link" type="button" (click)="showOne(row.appointment_id)">
+                    #{{ row.appointment_id }}
+                  </button>
+                  <span class="ui-cell-sub">{{ row.patient_name }} · {{ row.patient_phone }}</span>
+                <span class="ui-cell-sub">{{ row.doctor_name }} · {{ row.specialty }}</span>
+                  <span class="ui-cell-sub">
+                    {{ row.slot_date | date: 'dd.MM.yyyy' }} {{ row.start_time.slice(0, 5) }}
+                    @if (row.old_slot_date) {
+                      (was {{ row.old_slot_date | date: 'dd.MM' }} {{ row.old_start_time?.slice(0, 5) }})
                     }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </div>
-  </section>
-</main>
+                  </span>
+                </td>
+                <td><span [class]="'ui-badge ' + badgeClass(row)">{{ actionLabel(row) }}</span></td>
+                <td>
+                  <span class="ui-cell-strong">{{ row.changed_by }}</span>
+                  @if (isDirect(row)) {
+                    <span class="ui-cell-sub direct">directly in the database</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>

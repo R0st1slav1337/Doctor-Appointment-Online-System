@@ -29,6 +29,7 @@ PROTECTED = [
     ('post', '/api/appointments/', {'patient'}),
     ('get', '/api/me/appointments/', {'patient'}),
     ('post', '/api/me/appointments/cancel/', {'patient'}),
+    ('post', '/api/me/appointments/reason/', {'patient'}),
     ('post', '/api/me/appointments/reschedule/', {'patient'}),
     ('post', '/api/me/appointments/rebooking/', {'patient'}),
     ('get', '/api/me/notifications/', {'patient'}),
@@ -40,6 +41,8 @@ PROTECTED = [
     ('post', '/api/admin/appointments/', {'admin'}),
     ('get', '/api/admin/audit/', {'admin'}),
     ('get', '/api/admin/patients/', {'admin'}),
+    ('get', '/api/admin/patients/1/', {'admin'}),
+    ('patch', '/api/admin/patients/1/', {'admin'}),
     ('post', '/api/admin/appointments/book/', {'admin'}),
     ('get', '/api/admin/doctors/', {'admin'}),
     ('patch', '/api/admin/doctors/1/', {'admin'}),
@@ -55,6 +58,7 @@ PROTECTED = [
     ('post', '/api/doctor/appointments/mark/', {'doctor'}),
     ('get', '/api/doctor/leave/', {'doctor'}),
     ('post', '/api/doctor/leave/', {'doctor'}),
+    ('get', '/api/doctor/day/', {'doctor'}),
 ]
 # open for every logged-in user, but never for a visitor
 LOGIN_ONLY = [
@@ -396,6 +400,48 @@ class OwnDataTests(TestCase):
             'patient_id': self.patient_a, 'slot_id': self.free_slot_same_doctor}, format='json')
         self.assertEqual(again.status_code, 409)
 
+    # --- administrator: patients (Week 14 - Rostislav) -----------------------------------------
+
+    def test_admin_lists_and_opens_patients(self):
+        admin = client_with(self.token_admin)
+        listed = admin.get('/api/admin/patients/')   # without a search text: the first 50 patients
+        self.assertEqual(listed.status_code, 200)
+        self.assertIn(self.patient_a, [row['patient_id'] for row in listed.data])
+
+        row = admin.get(f'/api/admin/patients/{self.patient_a}/').data
+        self.assertEqual((row['phone_country'], row['phone_local']), ('KZ', '7010000001'))
+        self.assertGreaterEqual(row['active_appointments'], 1)
+        self.assertEqual(admin.get('/api/admin/patients/999999/').status_code, 404)
+
+    def test_admin_edits_patient_and_login_follows_email(self):
+        admin = client_with(self.token_admin)
+        response = admin.patch(f'/api/admin/patients/{self.patient_b}/', {
+            'full_name': 'Test Patient B Edited', 'email': 'b.new@mail.test',
+            'phone_country': 'KZ', 'phone': '7019998877', 'birth_date': '1995-07-02'}, format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['phone'], '+77019998877')
+
+        # the email is the login: the account was renamed together with the patient row
+        self.assertTrue(User.objects.filter(username='b.new@mail.test').exists())
+        self.assertFalse(User.objects.filter(username='b@mail.test').exists())
+        profile = client_with(self.token_b).get('/api/me/profile/')
+        self.assertEqual(profile.data['contacts']['full_name'], 'Test Patient B Edited')
+
+    def test_admin_edit_keeps_phone_and_email_unique(self):
+        admin = client_with(self.token_admin)
+        url = f'/api/admin/patients/{self.patient_b}/'
+        same = {'full_name': 'Test Patient B', 'email': 'b@mail.test', 'phone_country': 'KZ',
+                'phone': '7010000002', 'birth_date': '1995-07-02'}
+        self.assertEqual(admin.patch(url, same, format='json').status_code, 200)   # own data again: fine
+
+        for wrong in ({'phone': '7010000001'},                 # phone of patient A
+                      {'email': 'a@mail.test'},                # email of patient A
+                      {'email': 'a.nurtaeva@clinic.test'},     # email of a doctor
+                      {'phone': '123'},                        # too short for Kazakhstan
+                      {'birth_date': '2999-01-01'}):
+            self.assertEqual(admin.patch(url, {**same, **wrong}, format='json').status_code, 400, wrong)
+
+
     def test_admin_cannot_book_for_unknown_patient(self):
         response = client_with(self.token_admin).post('/api/admin/appointments/book/', {
             'patient_id': 999999, 'slot_id': self.free_slot_same_doctor}, format='json')
@@ -441,9 +487,83 @@ class OwnDataTests(TestCase):
         self.assertEqual(response.data[0]['changed_by'], 'a@mail.test')
         self.assertEqual(client_with(self.token_admin).get('/api/admin/audit/', {'appointment_id': 'x'}).status_code,
                          400)
+        
+    # Week 14 - Rostislav: search in the change history by patient, doctor, type of change and visit date
+    def test_admin_searches_history(self):
+        admin = client_with(self.token_admin)
+
+        def found(params):
+            response = admin.get('/api/admin/audit/', params)
+            self.assertEqual(response.status_code, 200)
+            return {row['appointment_id'] for row in response.data}
+
+        # one text field: patient name, phone digits, doctor name, appointment number
+        self.assertIn(self.appointment_a, found({'q': 'test patient a'}))
+        self.assertNotIn(self.appointment_a, found({'q': 'Test Patient B'}))
+        self.assertIn(self.appointment_a, found({'q': '0000001'}))
+        self.assertIn(self.appointment_a, found({'q': 'Nurtaeva'}))
+        self.assertEqual(found({'q': f'#{self.appointment_a}'}), {self.appointment_a})
+
+        # doctor and type of change
+        self.assertIn(self.appointment_a, found({'doctor_id': 1, 'action': 'created'}))
+        self.assertNotIn(self.appointment_a, found({'doctor_id': 2}))
+
+        # visit date
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT t.slot_date FROM appointments a JOIN time_slots t ON t.slot_id = a.slot_id
+                              WHERE a.appointment_id = %s""", [self.appointment_a])
+            visit_day = cursor.fetchone()[0]
+        self.assertIn(self.appointment_a, found({'date_from': str(visit_day), 'date_to': str(visit_day)}))
+        self.assertNotIn(self.appointment_a, found({'date_to': str(visit_day - timedelta(days=1))}))
+
+        # wrong filters
+        for params in ({'doctor_id': 'x'}, {'action': 'deleted'}, {'date_from': '2026-13-01'},
+                       {'date_from': '2026-12-10', 'date_to': '2026-12-01'}):
+            self.assertEqual(admin.get('/api/admin/audit/', params).status_code, 400)
+
 
     def test_site_user_is_cleared_after_request(self):
         client_with(self.token_a).get('/api/me/appointments/')
         with connection.cursor() as cursor:
             cursor.execute("SELECT current_setting('app.user', true)")
             self.assertIn(cursor.fetchone()[0], ('', None))
+
+    # --- Week 14 - Rostislav: the patient edits the reason, the doctor looks at another day --------
+
+    def test_patient_edits_reason_of_own_future_appointment(self):
+        url = '/api/me/appointments/reason/'
+        response = client_with(self.token_a).post(url, {'appointment_id': self.appointment_a,
+                                                        'reason': 'new reason A'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT reason FROM appointments WHERE appointment_id = %s', [self.appointment_a])
+            self.assertEqual(cursor.fetchone()[0], 'new reason A')
+        self.assertIn(('reason_changed', 'booked', 'booked', 'a@mail.test'), self.history_of(self.appointment_a))
+
+        # someone else's appointment, a past visit, a too long text
+        self.assertEqual(client_with(self.token_b).post(url, {'appointment_id': self.appointment_a, 'reason': 'x'},
+                                                        format='json').status_code, 409)
+        self.assertEqual(client_with(self.token_a).post(url, {'appointment_id': self.past_visit_a, 'reason': 'x'},
+                                                        format='json').status_code, 409)
+        self.assertEqual(client_with(self.token_a).post(url, {'appointment_id': self.appointment_a,
+                                                              'reason': 'x' * 1001}, format='json').status_code, 400)
+
+    def test_doctor_sees_appointments_of_chosen_day(self):
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT t.slot_date, clinic_today() FROM appointments a
+                              JOIN time_slots t ON t.slot_id = a.slot_id WHERE a.appointment_id = %s""",
+                           [self.appointment_a])
+            visit_day, today = cursor.fetchone()
+
+        doctor_1 = client_with(self.token_doc1)
+        response = doctor_1.get('/api/doctor/day/', {'date': str(visit_day)})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(self.appointment_a, [row['appointment_id'] for row in response.data['appointments']])
+
+        # without a date: tomorrow
+        self.assertEqual(doctor_1.get('/api/doctor/day/').data['date'], today + timedelta(days=1))
+        self.assertEqual(doctor_1.get('/api/doctor/day/', {'date': '29.11.2026'}).status_code, 400)
+
+        # another doctor does not see it
+        other = client_with(self.token_doc2).get('/api/doctor/day/', {'date': str(visit_day)})
+        self.assertNotIn(self.appointment_a, [row['appointment_id'] for row in other.data['appointments']])

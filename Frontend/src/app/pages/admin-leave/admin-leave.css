@@ -1,0 +1,8 @@
+/* Week 14 - Rostislav: Leave requests page of the admin panel (shared ui- classes from src/styles.css). */
+:host {
+  display: block;
+}
+
+.capitalize {
+  text-transform: capitalize;
+}

@@ -8,7 +8,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import DatabaseError, IntegrityError, connection, transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
@@ -155,31 +155,119 @@ def admin_appointments(request):
         return Response({'detail': 'This appointment is no longer active.'}, status=409)
     return Response({'appointment_id': cancelled_id[0], 'detail': 'Appointment cancelled.'})
 
-# Week 13 - Rostislav: the administrator finds a patient (by name, email or phone) to book for him.
-# At least 2 characters; at most 20 results.
+# ---- Administrator: patients (Week 14 - Rostislav) ----------------------------------------
+
+def _patient_fields(data):
+    """Name, email and date of birth from a form -> (values, error text or None).
+    The same rules for the public registration and for the administrator's edit."""
+    full_name = str(data.get('full_name', '')).strip()
+    email = str(data.get('email', '')).strip().lower()
+    if not full_name or len(full_name) > 120:
+        return None, 'Enter the full name (up to 120 characters).'
+    try:
+        validate_email(email)
+    except ValidationError:
+        return None, 'Enter a valid email.'
+    if len(email) > 150:
+        return None, 'The email is too long.'
+    try:
+        birth_date = date.fromisoformat(str(data.get('birth_date', '')))
+    except ValueError:
+        return None, 'Enter a valid date of birth.'
+    if birth_date < date(1900, 1, 1) or birth_date > timezone.localdate():
+        return None, 'The date of birth must be between 1900 and today.'
+    return {'full_name': full_name, 'email': email, 'birth_date': birth_date}, None
+
+
+def _email_taken(email, except_patient_id=None):
+    """The email is the login (User.username), so it must be free for login accounts, patients and doctors."""
+    patients = Patients.objects.filter(email=email)
+    if except_patient_id is not None:
+        patients = patients.exclude(patient_id=except_patient_id)
+    return (patients.exists()
+            or Doctors.objects.filter(email=email).exists()
+            or User.objects.filter(username__iexact=email).exists())
+
+
+def _admin_patients_query():
+    # number of active (booked) appointments, shown in the patients table
+    return Patients.objects.select_related('phone_country').annotate(
+        active_appointments=Count('appointments', filter=Q(appointments__status='booked')))
+
+
+def _admin_patient_dict(p):
+    prefix = '+' + p.phone_country.dial_code
+    return {
+        'patient_id': p.patient_id,
+        'full_name': p.full_name,
+        'email': p.email,
+        'phone': p.phone,
+        'phone_country': p.phone_country.country_code,
+        # the number without the country code, for the edit form
+        'phone_local': p.phone[len(prefix):] if p.phone.startswith(prefix) else p.phone,
+        'birth_date': p.birth_date,
+        'active_appointments': p.active_appointments,
+    }
+
+# Week 13 - Rostislav: the administrator finds a patient (by name, email or phone), for example to book for him.
+# Week 14 - Rostislav: without a search text the first 50 patients (by name) are returned,
+# for the "Patients" page of the admin panel. A search needs at least 2 characters; at most 50 results.
 @api_view(['GET'])
 @role_required('admin')
 def admin_patients(request):
     query = str(request.query_params.get('q', '')).strip()
-    if len(query) < 2:
-        return Response({'detail': 'Enter at least 2 characters of the name, email or phone.'}, status=400)
+    patients = _admin_patients_query()
+    if query:
+        if len(query) < 2:
+            return Response({'detail': 'Enter at least 2 characters of the name, email or phone.'}, status=400)
+        condition = Q(full_name__icontains=query) | Q(email__icontains=query)
+        digits = re.sub(r'\D', '', query)
+        if len(digits) >= 3:
+            condition |= Q(phone__contains=digits)
+        patients = patients.filter(condition)
+    return Response([_admin_patient_dict(p) for p in patients.order_by('full_name')[:50]])
 
-    condition = Q(full_name__icontains=query) | Q(email__icontains=query)
-    digits = re.sub(r'\D', '', query)
-    if len(digits) >= 3:
-        condition |= Q(phone__contains=digits)
 
-    patients = Patients.objects.filter(condition).order_by('full_name')[:20]
-    return Response([
-        {
-            'patient_id': p.patient_id,
-            'full_name': p.full_name,
-            'email': p.email,
-            'phone': p.phone,
-            'birth_date': p.birth_date,
-        }
-        for p in patients
-    ])
+# Week 14 - Rostislav: the administrator opens and edits a patient's data
+# (for example, the patient called the clinic with a new phone, or the name has a typo).
+# The email is also the login, so the patient row and the login account change together or not at all.
+@api_view(['GET', 'PATCH'])
+@role_required('admin')
+def admin_patient_detail(request, patient_id):
+    patient = _admin_patients_query().filter(patient_id=patient_id).first()
+    if patient is None:
+        return Response({'detail': 'Patient not found.'}, status=404)
+    if request.method == 'GET':
+        return Response(_admin_patient_dict(patient))
+
+    values, error = _patient_fields(request.data)
+    if error:
+        return Response({'detail': error}, status=400)
+    country, full_phone, phone_error = _parse_phone(request.data.get('phone_country'), request.data.get('phone'))
+    if phone_error:
+        return Response({'detail': phone_error}, status=400)
+    if Patients.objects.filter(phone=full_phone).exclude(patient_id=patient_id).exists():
+        return Response({'detail': 'This phone number is already registered.'}, status=400)
+
+    old_email = patient.email.lower()
+    email_changed = values['email'] != old_email
+    if email_changed and _email_taken(values['email'], except_patient_id=patient_id):
+        return Response({'detail': 'This email is already registered.'}, status=400)
+
+    try:
+        with transaction.atomic():
+            Patients.objects.filter(patient_id=patient_id).update(
+                phone_country=country, phone=full_phone, **values)
+            if email_changed:
+                User.objects.filter(username__iexact=old_email).update(
+                    username=values['email'], email=values['email'])
+    except IntegrityError as e:
+        return Response({'detail': _db_error_message(e)}, status=400)
+
+    data = _admin_patient_dict(_admin_patients_query().get(patient_id=patient_id))
+    data['detail'] = 'Patient data saved.'
+    return Response(data)
+
 
 # Week 13 - Rostislav: the administrator books a free slot for a patient
 # (for example, when the patient calls the clinic). The same DB function as the patient's booking.
@@ -272,7 +360,6 @@ def _db_error_message(error):
         return 'This email is already registered.'
     return 'The data could not be saved: ' + text.strip().splitlines()[0]
 
-
 # Public registration. It always creates a PATIENT: the role is never taken from the request,
 # so nobody can register himself as a doctor, administrator or manager.
 @api_view(['POST'])
@@ -280,28 +367,16 @@ def _db_error_message(error):
 @throttle_classes([RegisterThrottle])
 def register(request):
     data = request.data
-    full_name = str(data.get('full_name', '')).strip()
-    email = str(data.get('email', '')).strip().lower()
     password = str(data.get('password', ''))
-    phone_country = str(data.get('phone_country', '')).strip().upper()
-    digits = re.sub(r'\D', '', str(data.get('phone', '')))
 
-    if not full_name or len(full_name) > 120:
-        return Response({'detail': 'Enter your full name (up to 120 characters).'}, status=400)
-    try:
-        validate_email(email)
-    except ValidationError:
-        return Response({'detail': 'Enter a valid email.'}, status=400)
-    if len(email) > 150:
-        return Response({'detail': 'The email is too long.'}, status=400)
-    try:
-        birth_date = date.fromisoformat(str(data.get('birth_date', '')))
-    except ValueError:
-        return Response({'detail': 'Enter a valid date of birth.'}, status=400)
-    if birth_date < date(1900, 1, 1) or birth_date > timezone.localdate():
-        return Response({'detail': 'The date of birth must be between 1900 and today.'}, status=400)
+    # Week 14 - Rostislav: name, email and date of birth are checked by _patient_fields
+    # (the same rules as the administrator's edit of a patient)
+    values, error = _patient_fields(data)
+    if error:
+        return Response({'detail': error}, status=400)
+    full_name, email, birth_date = values['full_name'], values['email'], values['birth_date']
 
-    country, full_phone, phone_error = _parse_phone(phone_country, digits)
+    country, full_phone, phone_error = _parse_phone(data.get('phone_country'), data.get('phone'))
     if phone_error:
         return Response({'detail': phone_error}, status=400)
 
@@ -315,11 +390,7 @@ def register(request):
     if Patients.objects.filter(phone=full_phone).exists():
         return Response({'detail': 'This phone number is already registered.'}, status=400)
 
-    # The email is the login (User.username), so it must be free in all three places:
-    # login accounts, patients and doctors.
-    if (User.objects.filter(username__iexact=email).exists()
-            or Patients.objects.filter(email=email).exists()
-            or Doctors.objects.filter(email=email).exists()):
+    if _email_taken(email):
         return Response({'detail': 'This email is already registered.'}, status=400)
 
     # Task 11 - Amina: the password is stored ONLY as a hash (Argon2, see PASSWORD_HASHERS in settings.py)
@@ -764,6 +835,39 @@ def cancel_my_appointment(request):
         'detail': 'Your appointment was cancelled.'
     })
 
+# Week 14 - Rostislav: the patient changes the reason for the visit of his OWN appointment,
+# only while it is booked and still in the future. The database trigger writes the change
+# to the change history ("Reason edited"), with the patient's email as the author.
+@api_view(['POST'])
+@role_required('patient')
+def edit_my_appointment_reason(request):
+    try:
+        appointment_id = int(request.data.get('appointment_id'))
+    except (TypeError, ValueError):
+        return Response({'detail': 'Choose a valid appointment.'}, status=400)
+
+    reason = str(request.data.get('reason') or '').strip() or None
+    if reason and len(reason) > 1000:
+        return Response({'detail': 'The visit reason must be 1000 characters or fewer.'}, status=400)
+
+    # one UPDATE checks everything: own appointment (by the email of the logged-in user), booked, in the future
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            UPDATE appointments a
+            SET reason = %s
+            FROM patients p, time_slots t
+            WHERE a.appointment_id = %s
+              AND a.status = 'booked'
+              AND p.patient_id = a.patient_id AND p.email = %s
+              AND t.slot_id = a.slot_id AND t.slot_date + t.start_time > clinic_now()
+            RETURNING a.appointment_id
+        """, [reason, appointment_id, request.user.username])
+        updated = cursor.fetchone()
+    if updated is None:
+        return Response({'detail': 'Only your own future booked appointment can be changed.'}, status=409)
+
+    return Response({'appointment_id': appointment_id, 'reason': reason,
+                     'detail': 'The reason for the visit was saved.'})
 
 @api_view(['POST'])
 @role_required('patient')
@@ -985,29 +1089,107 @@ def admin_reschedule_appointment(request):
 
 
 # Week 13 - Amina: change history of appointments (audit log), admin only.
-# Rows are written by the database trigger trg_appointments_audit; the site can only read them.
-# ?appointment_id=5 -> history of one appointment; otherwise the latest 200 changes.
+# Week 14 - Rostislav: search. Before, only by the appointment number (seen only on this page);
+# now also by patient (name, email, phone), doctor, specialty, type of change and visit date.
+# All filters can be combined; an empty filter is not used.
+AUDIT_ACTIONS = ('created', 'status_changed', 'slot_changed', 'rebooking_changed', 'reason_changed')
+
+
+def _whole_number(value):
+    """'12' -> 12; anything else -> None."""
+    value = str(value or '').strip()
+    return int(value) if value.isdigit() else None
+
+
 @api_view(['GET'])
 @role_required('admin')
 def admin_audit_log(request):
-    appointment_id = request.query_params.get('appointment_id')
-    params = []
-    where = ''
-    if appointment_id:
-        if not str(appointment_id).isdigit():
+    params = request.query_params
+    where, values = [], []
+
+    raw_id = params.get('appointment_id')
+    if raw_id:
+        appointment_id = _whole_number(raw_id)
+        if appointment_id is None:
             return Response({'detail': 'appointment_id must be a number.'}, status=400)
-        where = 'WHERE appointment_id = %s'
-        params.append(int(appointment_id))
+        where.append('h.appointment_id = %s')
+        values.append(appointment_id)
+
+    # One text field: patient name, email or phone, doctor name, or the appointment number.
+    # "#15" = only appointment 15; a plain "15" is also tried as a part of a phone.
+    query = str(params.get('q', '')).strip()
+    if query.startswith('#') and _whole_number(query[1:]) is not None:
+        where.append('h.appointment_id = %s')
+        values.append(_whole_number(query[1:]))
+    elif query:
+        like = '%' + query + '%'
+        parts = ['p.full_name ILIKE %s', 'p.email ILIKE %s', 'd.full_name ILIKE %s']
+        part_values = [like, like, like]
+        digits = re.sub(r'\D', '', query)
+        if len(digits) >= 3:
+            parts.append('p.phone LIKE %s')
+            part_values.append('%' + digits + '%')
+        number = _whole_number(query)
+        if number is not None:
+            parts.append('h.appointment_id = %s')
+            part_values.append(number)
+        where.append('(' + ' OR '.join(parts) + ')')
+        values += part_values
+
+    # the doctor of the history row itself: after a move to another doctor the rows of one appointment differ
+    for name, column in (('doctor_id', 'd.doctor_id'), ('specialty_id', 'd.specialty_id')):
+        raw = params.get(name)
+        if raw:
+            number = _whole_number(raw)
+            if number is None:
+                return Response({'detail': f'{name} must be a number.'}, status=400)
+            where.append(f'{column} = %s')
+            values.append(number)
+
+    action = params.get('action')
+    if action:
+        if action not in AUDIT_ACTIONS:
+            return Response({'detail': 'Unknown type of change.'}, status=400)
+        where.append('h.action = %s')
+        values.append(action)
+
+    # visit date (the date of the appointment), not the date of the change
+    dates = {}
+    for name in ('date_from', 'date_to'):
+        raw = params.get(name)
+        if raw:
+            try:
+                dates[name] = date.fromisoformat(str(raw))
+            except ValueError:
+                return Response({'detail': f'{name} must be a date (YYYY-MM-DD).'}, status=400)
+    if 'date_from' in dates and 'date_to' in dates and dates['date_from'] > dates['date_to']:
+        return Response({'detail': '"Date from" must not be later than "date to".'}, status=400)
+    if 'date_from' in dates:
+        where.append('h.slot_date >= %s')
+        values.append(dates['date_from'])
+    if 'date_to' in dates:
+        where.append('h.slot_date <= %s')
+        values.append(dates['date_to'])
+
+    where_sql = ('WHERE ' + ' AND '.join(where)) if where else ''
     with connection.cursor() as cursor:
         cursor.execute(f"""
-            SELECT audit_id, appointment_id, action, old_status, new_status, old_rebooking, new_rebooking,
-                   changed_by, db_user, changed_at, patient_name, doctor_name, slot_date, start_time,
-                   old_slot_date, old_start_time
-            FROM v_appointment_history
-            {where}
-            ORDER BY changed_at DESC, audit_id DESC
+            SELECT h.audit_id, h.appointment_id, h.action, h.old_status, h.new_status,
+                   h.old_rebooking, h.new_rebooking, h.changed_by, h.db_user, h.changed_at,
+                   h.patient_name, h.doctor_name, h.slot_date, h.start_time,
+                   h.old_slot_date, h.old_start_time,
+                   p.email AS patient_email, p.phone AS patient_phone, s.name AS specialty
+            FROM v_appointment_history h
+            JOIN appointment_audit aa ON aa.audit_id = h.audit_id
+            JOIN time_slots t         ON t.slot_id = aa.new_slot_id
+            JOIN doctors d            ON d.doctor_id = t.doctor_id
+            JOIN specialties s        ON s.specialty_id = d.specialty_id
+            JOIN appointments a       ON a.appointment_id = h.appointment_id
+            JOIN patients p           ON p.patient_id = a.patient_id
+            {where_sql}
+            ORDER BY h.changed_at DESC, h.audit_id DESC
             LIMIT 200
-        """, params)
+        """, values)
         columns = [column[0] for column in cursor.description]
         rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
     return Response(rows)

@@ -34,10 +34,7 @@
       <!-- Links are shown by role for convenience only.
            The real protection is on the server (role_required). -->
       @if (auth.role() === 'admin') {
-        <a class="nav-link" routerLink="/admin/doctors">
-          Manage doctors
-        </a>
-        <a class="nav-link" routerLink="/admin/audit">History</a>
+        <a class="nav-link" routerLink="/admin">Admin panel</a>
       }
 
       @if (auth.role() === 'admin' || auth.role() === 'manager') {

@@ -1,0 +1,32 @@
+/* Week 14 - Rostislav: tabs of the admin panel */
+:host {
+  display: block;
+}
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 22px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e1eaf2;
+}
+
+.admin-tab {
+  padding: 9px 16px;
+  color: #36516c;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-tab:hover {
+  color: #125eaa;
+  background: #eef7ff;
+}
+
+.admin-tab.active {
+  color: #ffffff;
+  background: #1976c9;
+}

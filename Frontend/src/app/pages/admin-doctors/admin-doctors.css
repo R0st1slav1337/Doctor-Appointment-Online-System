@@ -1,41 +1,8 @@
-/* Manage doctors page. Cards, tables, forms, buttons and badges come from the shared ui- classes
+/* Doctors page of the admin panel. Cards, tables, forms, buttons and badges come from the shared ui- classes
    in src/styles.css; only what is special for this page is here. */
 
 :host {
   display: block;
-}
-
-.search-input {
-  flex: 1;
-  min-width: 240px;
-  max-width: 420px;
-}
-
-/* the chosen patient in "Book for a patient" */
-.selected-patient {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-  padding: 12px 14px;
-  background: #f5faff;
-  border: 1px solid #e1eaf2;
-  border-radius: 12px;
-}
-
-.selected-patient > div {
-  flex: 1;
-}
-
-.patient-avatar {
-  display: grid;
-  flex: 0 0 36px;
-  height: 36px;
-  place-items: center;
-  color: #1976c9;
-  background: #eaf5ff;
-  border-radius: 10px;
-  font-weight: 700;
 }
 
 .form-message {
@@ -50,8 +17,4 @@
   margin: 2px 0 14px;
   font-size: 15px;
   font-weight: 700;
-}
-
-.capitalize {
-  text-transform: capitalize;
 }

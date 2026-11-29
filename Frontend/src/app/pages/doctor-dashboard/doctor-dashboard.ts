@@ -1,4 +1,3 @@
-
 // Week 12 - Gulsezim
 // Doctor Dashboard: today's patients, appointment results and leave requests.
 
@@ -27,6 +26,13 @@ interface LeaveRequest {
   status: string;
 }
 
+// Week 14 - Rostislav: appointments of one chosen day (tomorrow by default)
+interface DayResponse {
+  date: string;   // the shown day, YYYY-MM-DD
+  today: string;  // today in the clinic's time zone
+  appointments: Visit[];
+}
+
 @Component({
   selector: 'app-doctor-dashboard',
   standalone: true,
@@ -43,6 +49,11 @@ export class DoctorDashboard implements OnInit {
   errorMessage = signal('');
   successMessage = signal('');
   busy = signal(false);
+  // Week 14 - Rostislav: "Appointments by day" block
+  dayDate = signal('');
+  serverToday = signal('');
+  dayAppointments = signal<Visit[]>([]);
+  dayLoading = signal(false);
 
   startDate = '';
   endDate = '';
@@ -57,6 +68,7 @@ export class DoctorDashboard implements OnInit {
 
   ngOnInit() {
     this.load();
+    this.loadDay();   // Week 14 - Rostislav: tomorrow first
   }
 
   // Week 12 - Gulsezim: load the doctor's patients and leave requests.
@@ -100,6 +112,7 @@ export class DoctorDashboard implements OnInit {
         this.busy.set(false);
         this.successMessage.set('Appointment updated.');
         this.load();
+        this.loadDay(this.dayDate());   // Week 14 - Rostislav: the shown day may be today
       },
       error: err => {
         this.busy.set(false);
@@ -109,6 +122,61 @@ export class DoctorDashboard implements OnInit {
       }
     });
   }
+
+  // Week 14 - Rostislav: appointments of one day. Without a date the server returns tomorrow.
+  loadDay(day?: string) {
+    this.dayLoading.set(true);
+    const params: Record<string, string> = day ? { date: day } : {};
+    this.http.get<DayResponse>(`${API}/doctor/day/`, { params }).subscribe({
+      next: data => {
+        this.dayDate.set(data.date);
+        this.serverToday.set(data.today);
+        this.dayAppointments.set(data.appointments);
+        this.dayLoading.set(false);
+      },
+      error: err => {
+        this.dayLoading.set(false);
+        this.errorMessage.set(
+          err.error?.detail ?? 'Could not load the appointments of this day.'
+        );
+      }
+    });
+  }
+
+  // Week 14 - Rostislav: previous / next day
+  shiftDay(days: number) {
+    if (this.dayDate()) {
+      this.loadDay(this.addDays(this.dayDate(), days));
+    }
+  }
+
+  isTomorrow(): boolean {
+    return !!this.serverToday() && this.dayDate() === this.addDays(this.serverToday(), 1);
+  }
+
+  // "Tomorrow, Monday 30 November"
+  dayLabel(): string {
+    const day = this.dayDate();
+    const today = this.serverToday();
+    if (!day) {
+      return '';
+    }
+    const name = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
+      weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'
+    });
+    if (day === today) return `Today, ${name}`;
+    if (day === this.addDays(today, 1)) return `Tomorrow, ${name}`;
+    if (day === this.addDays(today, -1)) return `Yesterday, ${name}`;
+    return name;
+  }
+
+  // dates are YYYY-MM-DD strings; UTC is used only to count days, so the time zone never shifts the date
+  private addDays(day: string, days: number): string {
+    const d = new Date(`${day}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  }
+
 
   // Week 12 - Gulsezim: send a leave request to the administrator.
   requestLeave() {
