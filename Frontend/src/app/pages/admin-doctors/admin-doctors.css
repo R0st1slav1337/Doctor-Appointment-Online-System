@@ -18,3 +18,24 @@
   font-size: 15px;
   font-weight: 700;
 }
+
+/* Week 14 - Rostislav: weekly schedule form */
+.schedule-table td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.schedule-table .ui-input {
+  min-height: 36px;
+  padding: 6px 8px;
+}
+
+.schedule-table input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+
+.outside-list {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}

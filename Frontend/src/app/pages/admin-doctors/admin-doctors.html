@@ -49,6 +49,8 @@
               <td>
                 <div class="ui-row-actions">
                   <button type="button" class="ui-btn ui-btn-soft" (click)="startEdit(d)">Edit</button>
+                  <button type="button" class="ui-btn ui-btn-soft" [disabled]="scheduleDoctorId() === d.doctor_id"
+                    (click)="openSchedule(d)">Schedule</button>
                   @if (d.is_active) {
                     <button type="button" class="ui-btn ui-btn-danger" [disabled]="deactivatingDoctorId() === d.doctor_id"
                       (click)="deactivateDoctor(d)">
@@ -63,6 +65,75 @@
                 </div>
               </td>
             </tr>
+            
+            <!-- Week 14 - Rostislav: weekly schedule, right under the doctor's row -->
+            @if (scheduleDoctorId() === d.doctor_id) {
+              <tr class="ui-inline-row">
+                <td colspan="7">
+                  <p class="edit-title">Weekly schedule of {{ d.full_name }}
+                    <span class="ui-hint">free times from tomorrow are made again from it; booked appointments stay</span>
+                  </p>
+
+                  @if (scheduleLoading()) {
+                    <span class="ui-muted">Loading the schedule…</span>
+                  } @else {
+                    <form (ngSubmit)="saveSchedule()">
+                      <div class="ui-table-scroll">
+                        <table class="ui-table schedule-table">
+                          <thead>
+                            <tr><th>Day</th><th>Working</th><th>From</th><th>To</th><th>Lunch from</th><th>Lunch to</th></tr>
+                          </thead>
+                          <tbody>
+                            @for (day of scheduleDays; track day.day_of_week) {
+                              <tr [class.ui-row-muted]="!day.is_working">
+                                <td class="ui-cell-strong">{{ day.name }}</td>
+                                <td>
+                                  <input type="checkbox" name="working_{{ day.day_of_week }}"
+                                    [(ngModel)]="day.is_working" (ngModelChange)="toggleWorkingDay(day)"
+                                    [attr.aria-label]="day.name + ' is a working day'">
+                                </td>
+                                <td><input class="ui-input" type="time" name="start_{{ day.day_of_week }}" step="1800"
+                                  [(ngModel)]="day.start_time" [disabled]="!day.is_working"></td>
+                                <td><input class="ui-input" type="time" name="end_{{ day.day_of_week }}" step="1800"
+                                  [(ngModel)]="day.end_time" [disabled]="!day.is_working"></td>
+                                <td><input class="ui-input" type="time" name="lunch_start_{{ day.day_of_week }}" step="1800"
+                                  [(ngModel)]="day.lunch_start" [disabled]="!day.is_working"></td>
+                                <td><input class="ui-input" type="time" name="lunch_end_{{ day.day_of_week }}" step="1800"
+                                  [(ngModel)]="day.lunch_end" [disabled]="!day.is_working"></td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                      <span class="ui-hint">Leave both lunch fields empty for a day without a lunch break.</span>
+
+                      @if (scheduleError()) {
+                        <p class="ui-alert ui-alert-error form-message">{{ scheduleError() }}</p>
+                      }
+                      <div class="ui-form-actions">
+                        <button type="submit" class="ui-btn ui-btn-primary" [disabled]="scheduleSaving()">
+                          {{ scheduleSaving() ? 'Saving…' : 'Save schedule' }}
+                        </button>
+                        <button type="button" class="ui-btn" (click)="closeSchedule()">Close</button>
+                      </div>
+                    </form>
+
+                    @if (bookedOutside().length > 0) {
+                      <div class="ui-alert ui-alert-info form-message">
+                        <strong>Booked appointments outside the working hours ({{ bookedOutside().length }}).</strong>
+                        Move or cancel them on the Appointments tab:
+                        <ul class="outside-list">
+                          @for (b of bookedOutside(); track b.appointment_id) {
+                            <li>#{{ b.appointment_id }} · {{ b.slot_date | date: 'dd.MM.yyyy' }}
+                              {{ b.start_time.slice(0, 5) }}–{{ b.end_time.slice(0, 5) }} · {{ b.patient_name }}</li>
+                          }
+                        </ul>
+                      </div>
+                    }
+                  }
+                </td>
+              </tr>
+            }
 
             <!-- Week 13 - Rostislav: edit doctor profile, right under the doctor's row -->
             @if (editingDoctor()?.doctor_id === d.doctor_id) {

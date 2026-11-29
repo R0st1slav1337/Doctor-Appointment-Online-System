@@ -49,6 +49,8 @@ PROTECTED = [
     ('post', '/api/admin/doctors/', {'admin'}),
     ('post', '/api/admin/doctors/1/deactivate/', {'admin'}),
     ('post', '/api/admin/doctors/1/activate/', {'admin'}),
+    ('get', '/api/admin/doctors/1/schedule/', {'admin'}),
+    ('put', '/api/admin/doctors/1/schedule/', {'admin'}),
     ('post', '/api/admin/appointments/reschedule/', {'admin'}),
     ('get', '/api/specialties/', {'admin'}),
     ('get', '/api/admin/leave/', {'admin'}),
@@ -204,7 +206,8 @@ class OwnDataTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         with connection.cursor() as cursor:
-            for name in ('01_schema.sql', '02_functions_views.sql', '04_seed.sql', '05_doctor_reviews.sql'):
+            for name in ('01_schema.sql', '02_functions_views.sql', '04_seed.sql', '05_doctor_reviews.sql',
+                         '06_week14_schedule.sql'):
                 cursor.execute((DATABASE_DIR / name).read_text(encoding='utf-8-sig'))
 
             # two patients and two doctors from 04_seed.sql get login accounts
@@ -567,3 +570,62 @@ class OwnDataTests(TestCase):
         # another doctor does not see it
         other = client_with(self.token_doc2).get('/api/doctor/day/', {'date': str(visit_day)})
         self.assertNotIn(self.appointment_a, [row['appointment_id'] for row in other.data['appointments']])
+
+    # --- Week 14 - Rostislav: the administrator changes a doctor's weekly schedule ----------------
+
+    def schedule_body(self, changes):
+        """Doctor 1's schedule from the seed (Mon-Fri 09:00-18:00, lunch 13:00-14:00) with some days changed."""
+        days = []
+        for number in range(1, 8):
+            day = {'day_of_week': number, 'is_working': number <= 5, 'start_time': '09:00', 'end_time': '18:00',
+                   'lunch_start': '13:00', 'lunch_end': '14:00'}
+            day.update(changes.get(number, {}))
+            days.append(day)
+        return {'days': days}
+
+    def test_admin_reads_schedule(self):
+        response = client_with(self.token_admin).get('/api/admin/doctors/1/schedule/')
+        self.assertEqual(response.status_code, 200)
+        monday, sunday = response.data['days'][0], response.data['days'][6]
+        self.assertEqual((monday['is_working'], monday['start_time'], monday['lunch_end']), (True, '09:00', '14:00'))
+        self.assertFalse(sunday['is_working'])
+        self.assertEqual(client_with(self.token_admin).get('/api/admin/doctors/999999/schedule/').status_code, 404)
+
+    def test_new_schedule_rebuilds_free_slots_and_keeps_bookings(self):
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT EXTRACT(ISODOW FROM t.slot_date)::int FROM appointments a
+                              JOIN time_slots t ON t.slot_id = a.slot_id WHERE a.appointment_id = %s""",
+                           [self.appointment_a])
+            booked_weekday = cursor.fetchone()[0]
+
+        # the weekday of patient A's booking becomes a day off, Saturday becomes a short working day
+        response = client_with(self.token_admin).put('/api/admin/doctors/1/schedule/', self.schedule_body({
+            booked_weekday: {'is_working': False},
+            6: {'is_working': True, 'start_time': '10:00', 'end_time': '12:00', 'lunch_start': '', 'lunch_end': ''},
+        }), format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+
+        # the booking is kept and reported to the administrator
+        self.assertEqual(self.status_of(self.appointment_a)[0], 'booked')
+        self.assertIn(self.appointment_a, [row['appointment_id'] for row in response.data['booked_outside']])
+
+        with connection.cursor() as cursor:
+            # no free slots of doctor 1 on the day off any more
+            cursor.execute("""SELECT count(*) FROM v_free_slots
+                              WHERE doctor_id = 1 AND EXTRACT(ISODOW FROM slot_date) = %s""", [booked_weekday])
+            self.assertEqual(cursor.fetchone()[0], 0)
+            # Saturday: 10:00-12:00 = 4 slots of 30 minutes per Saturday in the next 14 days
+            cursor.execute("""SELECT DISTINCT start_time::text FROM v_free_slots
+                              WHERE doctor_id = 1 AND EXTRACT(ISODOW FROM slot_date) = 6 ORDER BY 1""")
+            self.assertEqual([row[0] for row in cursor.fetchall()], ['10:00:00', '10:30:00', '11:00:00', '11:30:00'])
+
+    def test_wrong_schedule_is_rejected(self):
+        admin = client_with(self.token_admin)
+        url = '/api/admin/doctors/1/schedule/'
+        for changes in ({1: {'start_time': '18:00', 'end_time': '09:00'}},              # end before start
+                        {1: {'start_time': '09:00', 'end_time': '09:15'}},              # shorter than one slot
+                        {1: {'lunch_start': '08:00', 'lunch_end': '09:30'}},            # lunch outside the day
+                        {1: {'lunch_start': '13:00', 'lunch_end': ''}},                 # only half of the lunch
+                        {n: {'is_working': False} for n in range(1, 8)}):              # no working day at all
+            self.assertEqual(admin.put(url, self.schedule_body(changes), format='json').status_code, 400, changes)
+        self.assertEqual(admin.put(url, {'days': []}, format='json').status_code, 400)
