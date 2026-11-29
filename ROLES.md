@@ -23,7 +23,7 @@ Based on our Task 7 document.
 | Cancel or reschedule an appointment | - | own only (same doctor) | - | any (same doctor or another doctor of the same specialty) | - |
 | See appointments | - | own | own patients | all | statistics only |
 | See the reason note | - | own | own patients | yes | no |
-| Edit doctor schedule | - | - | own hours | yes | - |
+| Edit doctor schedule | - | - | asks for time off (vacation, sick leave, day off) | yes (weekly hours and lunch) | - |
 | Create or deactivate doctors | - | - | - | yes | - |
 | Edit doctor profile, reactivate doctors | - | - | - | yes | - |
 | Edit patient data (name, email, phone, birth date) | - | own phone | - | yes | - |
