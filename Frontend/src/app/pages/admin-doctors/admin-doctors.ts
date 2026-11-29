@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -21,12 +22,39 @@ interface AdminDoctor {
   is_active: boolean;
 }
 
+// Week 14 - Rostislav: weekly schedule of a doctor (one row per weekday)
+interface ScheduleDay {
+  day_of_week: number;  // 1 = Monday ... 7 = Sunday
+  name: string;
+  is_working: boolean;
+  start_time: string | null;  // 'HH:MM'
+  end_time: string | null;
+  lunch_start: string | null;
+  lunch_end: string | null;
+}
+
+interface BookedOutside {
+  appointment_id: number;
+  patient_name: string;
+  slot_date: string;
+  start_time: string;
+  end_time: string;
+}
+
+interface ScheduleResponse {
+  doctor_id: number;
+  full_name: string;
+  days: ScheduleDay[];
+  booked_outside: BookedOutside[];
+  detail?: string;
+}
+
 // Week 14 - Rostislav: "Doctors" page of the admin panel: all doctors (edit, deactivate, activate)
 // and the form to add a doctor. Appointments and leave requests moved to their own pages.
 @Component({
   selector: 'app-admin-doctors',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DatePipe],
   templateUrl: './admin-doctors.html',
   styleUrl: './admin-doctors.css'
 })
@@ -56,6 +84,13 @@ export class AdminDoctors implements OnInit {
   editSpecialtyId: number | null = null;
   editRoom = '';
   editFee: number | null = null;
+  // Week 14 - Rostislav: edit the weekly schedule, right under the doctor's row
+  scheduleDoctorId = signal<number | null>(null);
+  scheduleDays: ScheduleDay[] = [];
+  bookedOutside = signal<BookedOutside[]>([]);
+  scheduleLoading = signal(false);
+  scheduleSaving = signal(false);
+  scheduleError = signal('');
 
   ngOnInit(): void {
     this.http.get<Specialty[]>(`${API}/specialties/`).subscribe({
@@ -110,6 +145,7 @@ export class AdminDoctors implements OnInit {
   }
 
   startEdit(doctor: AdminDoctor) {
+    this.closeSchedule();
     this.editingDoctor.set(doctor);
     this.editError.set('');
     this.successMessage.set('');
@@ -146,6 +182,64 @@ export class AdminDoctors implements OnInit {
         this.editError.set(err.error?.detail ?? 'Failed to update the doctor profile.');
       }
     });
+  }
+
+  // Week 14 - Rostislav: open the doctor's weekly schedule
+  openSchedule(doctor: AdminDoctor) {
+    this.cancelEdit();
+    this.successMessage.set('');
+    this.scheduleError.set('');
+    this.scheduleDays = [];
+    this.bookedOutside.set([]);
+    this.scheduleDoctorId.set(doctor.doctor_id);
+    this.scheduleLoading.set(true);
+    this.http.get<ScheduleResponse>(`${API}/admin/doctors/${doctor.doctor_id}/schedule/`).subscribe({
+      next: (res) => this.showSchedule(res),
+      error: (err) => {
+        this.scheduleLoading.set(false);
+        this.scheduleError.set(err.error?.detail ?? 'Failed to load the schedule.');
+      }
+    });
+  }
+
+  closeSchedule() {
+    this.scheduleDoctorId.set(null);
+    this.scheduleError.set('');
+  }
+
+  // a day that becomes a working day gets the usual hours, so the admin does not type them every time
+  toggleWorkingDay(day: ScheduleDay) {
+    if (day.is_working && !day.start_time) {
+      day.start_time = '09:00';
+      day.end_time = '18:00';
+      day.lunch_start = '13:00';
+      day.lunch_end = '14:00';
+    }
+  }
+
+  saveSchedule() {
+    const doctorId = this.scheduleDoctorId();
+    if (doctorId === null) return;
+    this.scheduleError.set('');
+    this.scheduleSaving.set(true);
+    this.http.put<ScheduleResponse>(`${API}/admin/doctors/${doctorId}/schedule/`, { days: this.scheduleDays }).subscribe({
+      next: (res) => {
+        this.scheduleSaving.set(false);
+        this.showSchedule(res);
+        this.successMessage.set(`${res.full_name}: ${res.detail}`);
+      },
+      error: (err) => {
+        this.scheduleSaving.set(false);
+        this.scheduleError.set(err.error?.detail ?? 'Failed to save the schedule.');
+      }
+    });
+  }
+
+  private showSchedule(res: ScheduleResponse) {
+    // copies, so the form can change them freely
+    this.scheduleDays = res.days.map((day) => ({ ...day }));
+    this.bookedOutside.set(res.booked_outside);
+    this.scheduleLoading.set(false);
   }
 
   submit() {
