@@ -7,7 +7,7 @@ from .views import (
     book_appointment, admin_appointments, cancel_my_appointment,
     deactivate_doctor, reschedule_my_appointment, respond_to_rebooking, edit_my_appointment_reason,
 
-    download_doctor_load_report, submit_doctor_review,
+    download_doctor_load_report, submit_doctor_review, doctor_schedule,
   
     admin_audit_log, admin_patient_detail,
 )
@@ -53,6 +53,7 @@ urlpatterns = [
     path('admin/doctors/<int:doctor_id>/', edit_doctor),
     path('admin/doctors/<int:doctor_id>/deactivate/', deactivate_doctor),
     path('admin/doctors/<int:doctor_id>/activate/', activate_doctor),
+    path('admin/doctors/<int:doctor_id>/schedule/', doctor_schedule),   # Week 14 - Rostislav
     path('me/appointments/reschedule/', reschedule_my_appointment),
     path('me/appointments/rebooking/', respond_to_rebooking),
     path('reports/doctor-load/', doctor_load_report),

@@ -1,5 +1,5 @@
 import re
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import make_password
@@ -942,7 +942,6 @@ def _generate_slots_ahead():
             f'{DEFAULT_SLOT_MINUTES})'
         )
 
-
 @api_view(['POST'])
 @role_required('admin')
 def activate_doctor(request, doctor_id):
@@ -961,6 +960,155 @@ def activate_doctor(request, doctor_id):
         'is_active': True,
         'detail': 'Doctor activated; slots for the next 14 days are ready',
     }, status=200)
+
+# ---- Administrator: doctor's weekly schedule (Week 14 - Rostislav) -----------------------------
+# One working period and an optional lunch break per weekday (table weekly_schedules).
+# A day off = is_active false (the site never deletes rows). After saving, the doctor's future FREE slots
+# are made again from the new schedule by the DB function apply_doctor_schedule (database/06_week14_schedule.sql).
+
+WEEKDAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+
+
+def _parse_time(value):
+    """'09:00' -> time(9, 0); empty or wrong -> None."""
+    try:
+        return time.fromisoformat(str(value or '').strip())
+    except ValueError:
+        return None
+
+
+def _minutes(t):
+    return t.hour * 60 + t.minute
+
+
+def _hhmm(t):
+    return t.strftime('%H:%M') if t else None
+
+
+def _schedule_days(doctor_id):
+    """All 7 weekdays, a day off has is_working = false."""
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT day_of_week, start_time, end_time, lunch_start, lunch_end
+            FROM weekly_schedules
+            WHERE doctor_id = %s AND is_active
+        """, [doctor_id])
+        rows = {row[0]: row[1:] for row in cursor.fetchall()}
+    days = []
+    for number, name in enumerate(WEEKDAYS, start=1):
+        start, end, lunch_start, lunch_end = rows.get(number, (None, None, None, None))
+        days.append({'day_of_week': number, 'name': name, 'is_working': number in rows,
+                     'start_time': _hhmm(start), 'end_time': _hhmm(end),
+                     'lunch_start': _hhmm(lunch_start), 'lunch_end': _hhmm(lunch_end)})
+    return days
+
+
+def _booked_outside_schedule(doctor_id):
+    """Future booked appointments of the doctor that are outside the working hours (to be moved by the admin)."""
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT a.appointment_id, p.full_name AS patient_name, t.slot_date, t.start_time, t.end_time
+            FROM appointments a
+            JOIN time_slots t ON t.slot_id = a.slot_id
+            JOIN patients p   ON p.patient_id = a.patient_id
+            WHERE t.doctor_id = %s
+              AND a.status = 'booked'
+              AND t.slot_date + t.start_time > clinic_now()
+              AND NOT slot_fits_schedule(t.doctor_id, t.slot_date, t.start_time, t.end_time)
+            ORDER BY t.slot_date, t.start_time
+        """, [doctor_id])
+        columns = [column[0] for column in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+
+def _parse_schedule_day(item):
+    """One day from the form -> (day_of_week, None for a day off or (start, end, lunch_start, lunch_end), error)."""
+    if not isinstance(item, dict):
+        return None, None, 'Send the schedule as a list of days.'
+    try:
+        number = int(item.get('day_of_week'))
+    except (TypeError, ValueError):
+        number = 0
+    if not 1 <= number <= 7:
+        return None, None, 'day_of_week must be 1 (Monday) ... 7 (Sunday).'
+    if not item.get('is_working'):
+        return number, None, None
+
+    name = WEEKDAYS[number - 1]
+    start, end = _parse_time(item.get('start_time')), _parse_time(item.get('end_time'))
+    if start is None or end is None:
+        return number, None, f'{name}: enter the start and the end of the working day.'
+    if _minutes(end) - _minutes(start) < DEFAULT_SLOT_MINUTES:
+        return number, None, (f'{name}: the working day must end at least {DEFAULT_SLOT_MINUTES} minutes '
+                              f'after it starts.')
+
+    raw_lunch_start, raw_lunch_end = item.get('lunch_start'), item.get('lunch_end')
+    if not raw_lunch_start and not raw_lunch_end:
+        return number, (start, end, None, None), None
+    lunch_start, lunch_end = _parse_time(raw_lunch_start), _parse_time(raw_lunch_end)
+    if lunch_start is None or lunch_end is None:
+        return number, None, f'{name}: enter both the start and the end of the lunch break, or leave both empty.'
+    if lunch_end <= lunch_start or lunch_start < start or lunch_end > end:
+        return number, None, f'{name}: the lunch break must be inside the working day.'
+    return number, (start, end, lunch_start, lunch_end), None
+
+
+@api_view(['GET', 'PUT'])
+@role_required('admin')
+def doctor_schedule(request, doctor_id):
+    doctor = Doctors.objects.filter(doctor_id=doctor_id).first()
+    if doctor is None:
+        return Response({'detail': 'Doctor not found.'}, status=404)
+
+    if request.method == 'GET':
+        return Response({'doctor_id': doctor_id, 'full_name': doctor.full_name,
+                         'days': _schedule_days(doctor_id),
+                         'booked_outside': _booked_outside_schedule(doctor_id)})
+
+    items = request.data.get('days')
+    if not isinstance(items, list) or len(items) != 7:
+        return Response({'detail': 'Send all 7 days of the week.'}, status=400)
+    days = {}
+    for item in items:
+        number, value, error = _parse_schedule_day(item)
+        if error:
+            return Response({'detail': error}, status=400)
+        days[number] = value
+    if len(days) != 7:
+        return Response({'detail': 'Every day of the week must be sent once.'}, status=400)
+    if all(value is None for value in days.values()):
+        return Response({'detail': 'The doctor must work at least one day a week. '
+                                   'To stop all appointments, deactivate the doctor.'}, status=400)
+
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            # the same lock as booking and deactivation: nobody books this doctor while the slots are rebuilt
+            cursor.execute('SELECT doctor_id FROM doctors WHERE doctor_id = %s FOR UPDATE', [doctor_id])
+            for number, value in days.items():
+                if value is None:
+                    cursor.execute("""
+                        UPDATE weekly_schedules SET is_active = false
+                        WHERE doctor_id = %s AND day_of_week = %s
+                    """, [doctor_id, number])
+                else:
+                    cursor.execute("""
+                        INSERT INTO weekly_schedules
+                            (doctor_id, day_of_week, start_time, end_time, lunch_start, lunch_end, is_active)
+                        VALUES (%s, %s, %s, %s, %s, %s, true)
+                        ON CONFLICT (doctor_id, day_of_week) DO UPDATE
+                        SET start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time,
+                            lunch_start = EXCLUDED.lunch_start, lunch_end = EXCLUDED.lunch_end, is_active = true
+                    """, [doctor_id, number, *value])
+            cursor.execute('SELECT apply_doctor_schedule(%s, %s, %s)',
+                           [doctor_id, DEFAULT_SLOT_DAYS_AHEAD, DEFAULT_SLOT_MINUTES])
+
+    booked_outside = _booked_outside_schedule(doctor_id)
+    detail = f'Schedule saved. Free times for the next {DEFAULT_SLOT_DAYS_AHEAD} days were updated.'
+    if booked_outside:
+        detail += (f' {len(booked_outside)} booked appointment(s) are outside the new hours: '
+                   'move them on the Appointments tab.')
+    return Response({'doctor_id': doctor_id, 'full_name': doctor.full_name, 'detail': detail,
+                     'days': _schedule_days(doctor_id), 'booked_outside': booked_outside})
 
 # Week 12 - Rostislav: reschedule an appointment.
 # The work is done by the DB function reschedule_appointment(): cancel the old appointment + book the new slot,
