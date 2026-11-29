@@ -183,6 +183,12 @@
                             [disabled]="reschedulingId() === a.appointment_id"
                             (click)="startReschedule(a)">{{ a.status === 'pending' ? 'Choose alternative' : 'Reschedule' }}</button>
                         }
+                        <!-- Week 14 - Rostislav: change the reason for the visit -->
+                        @if (canEditReason(a)) {
+                          <button type="button" class="ui-btn ui-btn-soft"
+                            [disabled]="editingReasonId() === a.appointment_id"
+                            (click)="startEditReason(a)">Edit reason</button>
+                        }
                         @if (a.status === 'booked') {
                           <button type="button" class="ui-btn ui-btn-danger"
                             [disabled]="cancellingAppointmentId() === a.appointment_id"
@@ -224,6 +230,26 @@
                             </button>
                           </form>
                         }
+                      </td>
+                    </tr>
+                  }
+                  <!-- Week 14 - Rostislav: edit the reason, right under the appointment -->
+                  @if (editingReasonId() === a.appointment_id) {
+                    <tr class="ui-inline-row">
+                      <td colspan="6">
+                        <form class="reason-form" (ngSubmit)="saveReason(a.appointment_id)">
+                          <label for="reason-{{ a.appointment_id }}">Reason for the visit (the doctor sees it)</label>
+                          <textarea class="ui-input" id="reason-{{ a.appointment_id }}" name="reason-{{ a.appointment_id }}"
+                            [(ngModel)]="editReasonText" maxlength="1000" rows="3"
+                            placeholder="For example: headache for a week"></textarea>
+                          <div class="ui-row-actions">
+                            <span class="ui-hint">{{ editReasonText.length }} / 1000</span>
+                            <button type="submit" class="ui-btn ui-btn-primary" [disabled]="savingReason()">
+                              {{ savingReason() ? 'Saving…' : 'Save' }}
+                            </button>
+                            <button type="button" class="ui-btn" (click)="closeEditReason()">Close</button>
+                          </div>
+                        </form>
                       </td>
                     </tr>
                   }
