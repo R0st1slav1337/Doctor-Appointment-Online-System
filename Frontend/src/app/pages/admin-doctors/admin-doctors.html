@@ -160,6 +160,20 @@
                       <label class="ui-field">Consultation fee, KZT
                         <input type="number" name="edit_fee" [(ngModel)]="editFee" min="0" max="200000" required>
                       </label>
+                      <!-- Week 14 - Rostislav: professional information for the public profile -->
+                      <label class="ui-field">Years of experience (optional)
+                        <input type="number" name="edit_experience" [(ngModel)]="editProfile.experience_years" min="0" max="70">
+                      </label>
+                      <label class="ui-field">Education (optional)
+                        <input name="edit_education" [(ngModel)]="editProfile.education" maxlength="200">
+                      </label>
+                      <label class="ui-field">Languages (optional)
+                        <input name="edit_languages" [(ngModel)]="editProfile.languages" maxlength="200"
+                               placeholder="Kazakh, Russian, English">
+                      </label>
+                      <label class="ui-field ui-field-wide">About the doctor (optional)
+                        <textarea name="edit_biography" [(ngModel)]="editProfile.biography" maxlength="2000" rows="3"></textarea>
+                      </label>
                     </div>
                     @if (editError()) {
                       <p class="ui-alert ui-alert-error form-message">{{ editError() }}</p>
@@ -215,6 +229,19 @@
         <label class="ui-field">Initial password
           <input type="password" name="password" [(ngModel)]="password" minlength="8" required>
           <span class="ui-hint">At least 8 characters, not only digits. Give it to the doctor.</span>
+        </label>
+        <!-- Week 14 - Rostislav: professional information for the public profile -->
+        <label class="ui-field">Years of experience (optional)
+          <input type="number" name="experience" [(ngModel)]="newProfile.experience_years" min="0" max="70">
+        </label>
+        <label class="ui-field">Education (optional)
+          <input name="education" [(ngModel)]="newProfile.education" maxlength="200">
+        </label>
+        <label class="ui-field">Languages (optional)
+          <input name="languages" [(ngModel)]="newProfile.languages" maxlength="200" placeholder="Kazakh, Russian, English">
+        </label>
+        <label class="ui-field ui-field-wide">About the doctor (optional)
+          <textarea name="biography" [(ngModel)]="newProfile.biography" maxlength="2000" rows="3"></textarea>
         </label>
       </div>
       <div class="ui-form-actions">

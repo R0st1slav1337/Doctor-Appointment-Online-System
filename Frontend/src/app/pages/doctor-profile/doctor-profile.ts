@@ -21,7 +21,6 @@ import {
 } from 'rxjs';
 
 import { DoctorService } from '../../services/DoctorService';
-import { DOCTOR_PROFILES } from './doctor-profile-data';
 
 // Week 13 - Gulsezim
 // Public professional profile for patients.
@@ -43,14 +42,20 @@ export class DoctorProfile implements OnInit, OnDestroy {
   loading = signal(true);
   errorMessage = signal('');
 
+  // Week 14 - Rostislav: the professional information comes from the database (GET /api/doctors/).
+  // null = the administrator has not filled in anything yet.
   profile = computed(() => {
-    const currentDoctor = this.doctor();
-
-    if (!currentDoctor) {
+    const d = this.doctor();
+    if (!d || (d.experience_years == null && !d.education && !d.languages && !d.biography)) {
       return null;
     }
-
-    return DOCTOR_PROFILES[currentDoctor.full_name] ?? null;
+    return {
+      experience: d.experience_years as number | null,
+      education: d.education as string | null,
+      languages: ((d.languages as string | null) ?? '')
+        .split(',').map(language => language.trim()).filter(language => language),
+      biography: d.biography as string | null
+    };
   });
 
   ngOnInit(): void {
