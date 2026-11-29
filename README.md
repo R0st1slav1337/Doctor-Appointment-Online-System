@@ -8,7 +8,7 @@ Python 3.12+, Node.js 20+, Angular CLI (`npm install -g @angular/cli`), PostgreS
 ## 1. Database
 1. Create an empty database `clinic` (DataGrip or `psql -U postgres -c "CREATE DATABASE clinic"`).
 2. Run in `clinic`, strictly in this order (each file as a whole script):
-   `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql`, `database/04_seed.sql`, then `database/05_doctor_reviews.sql` and `database/05_week13_notifications.sql`, then `database/06_week14_schedule.sql`.
+   `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql`, `database/04_seed.sql`, then `database/05_doctor_reviews.sql` and `database/05_week13_notifications.sql`, then `database/06_week14_schedule.sql` and `database/07_week14_doctor_profiles.sql`.
    `03_roles.sql` creates the limited role `clinic_app` that the app runs as (see "Backend"). Run it after `02`.
 3. Check: run `database/99_tests.sql`. It must end with `failed = 0`. Test data is rolled back.
 4. The database changed after a `git pull`? Recreate it: run `database/00_reset.sql` (deletes everything), then steps 2-3 again.
@@ -168,6 +168,8 @@ check that `99_tests.sql` gives `failed = 0`.
 - Doctor's weekly schedule on the Doctors tab (`/api/admin/doctors/<id>/schedule/`): working days, hours and lunch;
   free times from tomorrow are made again, booked appointments outside the new hours are listed for the admin
   (`database/06_week14_schedule.sql`) - Rostislav
+- Doctor's professional information (experience, education, languages, biography) moved from the frontend
+  to the database (`database/07_week14_doctor_profiles.sql`); the administrator edits it on the Doctors tab - Rostislav
 
 ## Security (how it works)
 Every request to the API goes through the same checks, from the browser down to the database:
