@@ -207,7 +207,7 @@ class OwnDataTests(TestCase):
     def setUpTestData(cls):
         with connection.cursor() as cursor:
             for name in ('01_schema.sql', '02_functions_views.sql', '04_seed.sql', '05_doctor_reviews.sql',
-                         '06_week14_schedule.sql'):
+                         '06_week14_schedule.sql', '07_week14_doctor_profiles.sql'):
                 cursor.execute((DATABASE_DIR / name).read_text(encoding='utf-8-sig'))
 
             # two patients and two doctors from 04_seed.sql get login accounts
@@ -629,3 +629,29 @@ class OwnDataTests(TestCase):
                         {n: {'is_working': False} for n in range(1, 8)}):              # no working day at all
             self.assertEqual(admin.put(url, self.schedule_body(changes), format='json').status_code, 400, changes)
         self.assertEqual(admin.put(url, {'days': []}, format='json').status_code, 400)
+
+    # --- Week 14 - Rostislav: doctor's professional information in the database -----------------
+
+    def test_public_doctors_list_has_profile_from_database(self):
+        doctors = {d['email']: d for d in client_with().get('/api/doctors/').data}
+        nurtaeva = doctors['a.nurtaeva@clinic.test']
+        self.assertEqual((nurtaeva['experience_years'], nurtaeva['languages']), (12, 'Kazakh, Russian, English'))
+
+    def test_admin_edits_doctor_profile(self):
+        admin = client_with(self.token_admin)
+        card = {'full_name': 'Dr. Aigerim Nurtaeva', 'specialty_id': 1, 'room_number': '101',
+                'consultation_fee_kzt': 8000}
+
+        response = admin.patch('/api/admin/doctors/1/', {**card, 'experience_years': 13, 'education': 'KazNMU',
+                                                         'languages': 'Kazakh, English', 'biography': ''},
+                               format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual((response.data['experience_years'], response.data['biography']), (13, None))
+
+        # a PATCH without the profile fields keeps them
+        self.assertEqual(admin.patch('/api/admin/doctors/1/', card, format='json').data['education'], 'KazNMU')
+
+        for wrong in ({'experience_years': -1}, {'experience_years': 71}, {'experience_years': 'ten'},
+                      {'biography': 'x' * 2001}, {'languages': 'x' * 201}):
+            self.assertEqual(admin.patch('/api/admin/doctors/1/', {**card, **wrong}, format='json').status_code,
+                             400, wrong)

@@ -20,7 +20,22 @@ interface AdminDoctor {
   room_number: string | null;
   consultation_fee_kzt: number;
   is_active: boolean;
+  // Week 14 - Rostislav: professional information (shown on the public profile page)
+  experience_years: number | null;
+  education: string | null;
+  languages: string | null;
+  biography: string | null;
 }
+
+// Week 14 - Rostislav: the professional information part of the add and edit forms
+interface DoctorProfileForm {
+  experience_years: number | null;
+  education: string;
+  languages: string;
+  biography: string;
+}
+
+const EMPTY_PROFILE: DoctorProfileForm = { experience_years: null, education: '', languages: '', biography: '' };
 
 // Week 14 - Rostislav: weekly schedule of a doctor (one row per weekday)
 interface ScheduleDay {
@@ -75,6 +90,7 @@ export class AdminDoctors implements OnInit {
   room = '';
   fee: number | null = null;
   password = '';
+  newProfile: DoctorProfileForm = { ...EMPTY_PROFILE };   // Week 14 - Rostislav
 
   // Week 13 - Rostislav: edit doctor profile
   editingDoctor = signal<AdminDoctor | null>(null);
@@ -84,6 +100,7 @@ export class AdminDoctors implements OnInit {
   editSpecialtyId: number | null = null;
   editRoom = '';
   editFee: number | null = null;
+  editProfile: DoctorProfileForm = { ...EMPTY_PROFILE };  // Week 14 - Rostislav
   // Week 14 - Rostislav: edit the weekly schedule, right under the doctor's row
   scheduleDoctorId = signal<number | null>(null);
   scheduleDays: ScheduleDay[] = [];
@@ -153,6 +170,12 @@ export class AdminDoctors implements OnInit {
     this.editSpecialtyId = doctor.specialty_id;
     this.editRoom = doctor.room_number ?? '';
     this.editFee = doctor.consultation_fee_kzt;
+    this.editProfile = {
+      experience_years: doctor.experience_years,
+      education: doctor.education ?? '',
+      languages: doctor.languages ?? '',
+      biography: doctor.biography ?? ''
+    };
   }
 
   cancelEdit() {
@@ -169,7 +192,8 @@ export class AdminDoctors implements OnInit {
       full_name: this.editFullName,
       specialty_id: this.editSpecialtyId,
       room_number: this.editRoom,
-      consultation_fee_kzt: this.editFee
+      consultation_fee_kzt: this.editFee,
+      ...this.editProfile
     }).subscribe({
       next: () => {
         this.editSaving.set(false);
@@ -258,7 +282,8 @@ export class AdminDoctors implements OnInit {
         specialty_id: this.specialtyId,
         room_number: this.room,
         consultation_fee_kzt: this.fee,
-        password: this.password
+        password: this.password,
+        ...this.newProfile
       })
       .subscribe({
         next: (res) => {
@@ -274,6 +299,7 @@ export class AdminDoctors implements OnInit {
           this.room = '';
           this.fee = null;
           this.password = '';
+          this.newProfile = { ...EMPTY_PROFILE };
 
           this.loadDoctors();
         },

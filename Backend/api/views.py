@@ -464,6 +464,11 @@ def _admin_doctor_dict(d):
         'room_number': d.room_number,
         'consultation_fee_kzt': d.consultation_fee_kzt,
         'is_active': d.is_active,
+        # Week 14 - Rostislav: professional information
+        'experience_years': d.experience_years,
+        'education': d.education,
+        'languages': d.languages,
+        'biography': d.biography,
     }
 
 
@@ -497,6 +502,31 @@ def _doctor_fields(data):
         'specialty': specialty,
     }, None
 
+# Week 14 - Rostislav: professional information of a doctor (all fields optional).
+# Only the fields that are in the request are returned, so a PATCH without them changes nothing;
+# an empty value clears the field.
+DOCTOR_PROFILE_TEXT_LIMITS = {'education': 200, 'languages': 200, 'biography': 2000}
+
+
+def _doctor_profile_fields(data):
+    """Returns (fields, None) or (None, error response)."""
+    fields = {}
+    if 'experience_years' in data:
+        raw = str(data.get('experience_years') if data.get('experience_years') is not None else '').strip()
+        if raw == '':
+            fields['experience_years'] = None
+        elif raw.isdigit() and int(raw) <= 70:
+            fields['experience_years'] = int(raw)
+        else:
+            return None, Response({'detail': 'Years of experience must be a whole number from 0 to 70.'}, status=400)
+    for name, limit in DOCTOR_PROFILE_TEXT_LIMITS.items():
+        if name in data:
+            value = str(data.get(name) or '').strip()
+            if len(value) > limit:
+                label = name.capitalize()
+                return None, Response({'detail': f'{label} can have up to {limit} characters.'}, status=400)
+            fields[name] = value or None
+    return fields, None
 
 # GET: all doctors (also inactive ones). POST: add a doctor = doctor card + login account.
 # Only the administrator can do it; the account always gets the role "doctor".
@@ -511,6 +541,10 @@ def admin_doctors(request):
     fields, error = _doctor_fields(data)
     if error:
         return error
+    profile, error = _doctor_profile_fields(data)   # Week 14 - Rostislav
+    if error:
+        return error
+    fields.update(profile)
 
     email = str(data.get('email', '')).strip().lower()
     password = str(data.get('password', ''))
@@ -555,6 +589,10 @@ def edit_doctor(request, doctor_id):
     fields, error = _doctor_fields(request.data)
     if error:
         return error
+    profile, error = _doctor_profile_fields(request.data)   # Week 14 - Rostislav
+    if error:
+        return error
+    fields.update(profile)
 
     try:
         with transaction.atomic():
@@ -563,7 +601,7 @@ def edit_doctor(request, doctor_id):
                 return Response({'detail': 'Doctor not found'}, status=404)
             for name, value in fields.items():
                 setattr(doctor, name, value)
-            doctor.save(update_fields=['full_name', 'room_number', 'consultation_fee_kzt', 'specialty'])
+            doctor.save(update_fields=list(fields))
     except IntegrityError as e:
         return Response({'detail': _db_error_message(e)}, status=400)
 

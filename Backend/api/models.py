@@ -22,6 +22,11 @@ class Doctors(models.Model):
     room_number = models.CharField(max_length=10, blank=True, null=True)
     consultation_fee_kzt = models.IntegerField()
     is_active = models.BooleanField()
+    # Week 14 - Rostislav: professional information (database/07_week14_doctor_profiles.sql)
+    experience_years = models.SmallIntegerField(blank=True, null=True)
+    education = models.CharField(max_length=200, blank=True, null=True)
+    languages = models.CharField(max_length=200, blank=True, null=True)  # 'Kazakh, Russian, English'
+    biography = models.CharField(max_length=2000, blank=True, null=True)
 
     class Meta:
         managed = False

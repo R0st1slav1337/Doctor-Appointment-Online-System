@@ -6,7 +6,6 @@ import { DatePipe } from '@angular/common';
 import { AuthService } from '../../services/AuthService';
 
 // Week 13 - Gulsezim
-import { DOCTOR_PROFILES, DoctorProfileInfo } from '../doctor-profile/doctor-profile-data';
 
 // Task 10 - Altynai: data refreshes automatically every 30 seconds
 @Component({
@@ -54,11 +53,6 @@ export class Home implements OnInit, OnDestroy {
       .slice(0, 2)
       .map(word => word.charAt(0).toUpperCase())
       .join('');
-  }
-
-  // Week 13 - Gulsezim: Additional doctor information.
-  getDoctorProfile(name: string): DoctorProfileInfo | null {
-    return DOCTOR_PROFILES[name] ?? null;
   }
 
   ngOnInit(): void {
