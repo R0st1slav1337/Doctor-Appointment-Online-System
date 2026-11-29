@@ -1,8 +1,9 @@
 # Roles
 
 Based on our Task 7 document.
-> The tables below are the design from Task 7. Not implemented yet: confirmation and reminder messages.
-> The log of every change is implemented in Week 13 (`appointment_audit`, admin page "History").
+> The tables below are the design from Task 7, updated as the features were built.
+> Notifications on the site (rebooking, cancellation, reminder) and the log of every change
+> (`appointment_audit`, admin panel tab "History") are implemented in Week 13.
 
 | Role | What they do in the system |
 |---|---|
@@ -18,12 +19,14 @@ Based on our Task 7 document.
 | See doctors and free slots | yes | yes | yes | yes | yes |
 | Register an account | yes | - | - | - | - |
 | Book an appointment | - | yes | - | yes (for a patient) | - |
+| Change the reason note | - | own future appointment | - | - | - |
 | Cancel or reschedule an appointment | - | own only (same doctor) | - | any (same doctor or another doctor of the same specialty) | - |
 | See appointments | - | own | own patients | all | statistics only |
 | See the reason note | - | own | own patients | yes | no |
 | Edit doctor schedule | - | - | own hours | yes | - |
 | Create or deactivate doctors | - | - | - | yes | - |
 | Edit doctor profile, reactivate doctors | - | - | - | yes | - |
+| Edit patient data (name, email, phone, birth date) | - | own phone | - | yes | - |
 | See reports | - | - | - | yes | yes |
 
 Rules:
@@ -38,7 +41,7 @@ Rules:
 | Role | How the account is created |
 |---|---|
 | Patient | Registers on the site. The role is set by the server and cannot be chosen. |
-| Doctor | Added by the administrator on the site ("Manage doctors"); the doctor gets a default weekly schedule. |
+| Doctor | Added by the administrator on the site (admin panel, tab "Doctors"); the doctor gets a default weekly schedule. |
 | Administrator, Manager | Only by the server administrator in the console: `python manage.py create_staff <email> <admin or manager>`. There is no way to create them from the site or the API. |
 
 Limits (checked in the backend on every request, covered by `python manage.py test`):

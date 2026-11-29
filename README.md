@@ -20,7 +20,8 @@ What the database does by itself:
 - **Doctor deactivation:** doctors are never deleted, `is_active` is set to false. A trigger then cancels the doctor's
   future booked appointments and moves each patient to another active doctor of the same specialty (earliest slot, not
   earlier than the original one). If there is no such slot, the old booking stays cancelled. Past and completed
-  appointments are kept. Booking an inactive doctor is rejected. Patients are not notified yet.
+  appointments are kept. Booking an inactive doctor is rejected. The patient gets a notification on the site
+  (bell in the menu) and can approve the new time, decline it or choose another time.
 - **Phone:** stored as `+` and digits (E.164); the country is chosen from `phone_countries` and the length is checked per country.
 - **Doctor reviews:** after a doctor marks an appointment completed, its patient can leave one 1–5 star rating and a written review. The home page displays the average and recent comments. On an existing database, run `database/05_doctor_reviews.sql` once.
 - **Passwords:** never stored in the clinic tables. The only copy is a salted Argon2id hash in the Django login account
@@ -154,6 +155,16 @@ check that `99_tests.sql` gives `failed = 0`.
   editing the doctor profile, reactivating doctors, login block for deactivated doctors - Rostislav
 - Change history of appointments (`appointment_audit`, admin page "History"), security settings for the real
   server (`check --deploy` clean), test that every endpoint is in the access lists, section "Security" below - Amina
+
+## Week 14: who did what
+- Admin panel split into tabs (`pages/admin-layout`): Appointments, Patients, Doctors, Leave requests, History - Rostislav
+- History search: patient name, email or phone, doctor, appointment number, specialty, type of change, visit dates
+  (`GET /api/admin/audit/`) - Rostislav
+- Patients tab: list and search, the administrator edits name, email, phone and date of birth
+  (`/api/admin/patients/<id>/`); a new email also becomes the patient's login - Rostislav
+- Patient edits the reason for the visit of an own future appointment (`/api/me/appointments/reason/`),
+  shown in the History as "Reason edited" - Rostislav
+- Doctor dashboard: "Appointments by Day" block, tomorrow first, previous/next day (`/api/doctor/day/`) - Rostislav
 
 ## Security (how it works)
 Every request to the API goes through the same checks, from the browser down to the database:
