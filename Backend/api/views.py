@@ -57,9 +57,9 @@ def doctors_list(request):
 @api_view(['GET'])
 @authentication_classes([])
 def free_slots_list(request):
+    # Keep a rolling two-week window available as old generated slots expire.
+    _generate_slots_ahead()
     with connection.cursor() as cursor:
-        # Keep a rolling two-week window available as old generated slots expire.
-        cursor.execute('SELECT generate_slots(clinic_today() + 1, clinic_today() + 14, 30)')
         cursor.execute("""
             SELECT slot_id, doctor_id, doctor_name, specialty_id, specialty,
                    consultation_fee_kzt, slot_date, start_time, end_time
