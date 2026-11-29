@@ -5,8 +5,14 @@ import { Login } from './pages/login/login';
 import { Register } from './pages/register/register';
 import { Me } from './pages/me/me';
 import { roleGuard } from './services/AuthService';
-import { AdminDoctors } from './pages/admin-doctors/admin-doctors';
 import { Reports } from './pages/reports/reports';
+
+// Week 14 - Rostislav: the admin panel is split into pages (tabs) inside one layout.
+import { AdminLayout } from './pages/admin-layout/admin-layout';
+import { AdminAppointments } from './pages/admin-appointments/admin-appointments';
+import { AdminPatients } from './pages/admin-patients/admin-patients';
+import { AdminDoctors } from './pages/admin-doctors/admin-doctors';
+import { AdminLeave } from './pages/admin-leave/admin-leave';
 import { AdminAudit } from './pages/admin-audit/admin-audit';
 
 // Week 12 - Gulsezim
@@ -41,18 +47,20 @@ export const routes: Routes = [
     canActivate: [roleGuard('patient', 'doctor', 'admin', 'manager')]
   },
 
+  // Week 14 - Rostislav: admin panel. roleGuard on the parent protects every tab.
   {
-    path: 'admin/doctors',
-    component: AdminDoctors,
-    title: 'Manage Doctors',
-    canActivate: [roleGuard('admin')]
-  },
-  // Week 13 - Amina: change history of appointments (audit log)
-  {
-    path: 'admin/audit',
-    component: AdminAudit,
-    title: 'Change history',
-    canActivate: [roleGuard('admin')]
+    path: 'admin',
+    component: AdminLayout,
+    canActivate: [roleGuard('admin')],
+    children: [
+      { path: '', redirectTo: 'appointments', pathMatch: 'full' },
+      { path: 'appointments', component: AdminAppointments, title: 'Admin - Appointments' },
+      { path: 'patients', component: AdminPatients, title: 'Admin - Patients' },
+      { path: 'doctors', component: AdminDoctors, title: 'Admin - Doctors' },
+      { path: 'leave', component: AdminLeave, title: 'Admin - Leave requests' },
+      // Week 13 - Amina: change history of appointments (audit log)
+      { path: 'audit', component: AdminAudit, title: 'Admin - History' }
+    ]
   },
 
   {

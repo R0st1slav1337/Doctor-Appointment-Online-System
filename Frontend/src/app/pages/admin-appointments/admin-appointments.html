@@ -1,0 +1,187 @@
+<!-- Week 14 - Rostislav: Appointments page of the admin panel (moved from the old single admin page) -->
+
+<!-- messages of the appointment actions: stay visible while the page is scrolled -->
+@if (errorMessage() || successMessage()) {
+  <div class="ui-sticky-alerts">
+    @if (errorMessage()) {
+      <p class="ui-alert ui-alert-error" role="alert">{{ errorMessage() }}</p>
+    }
+    @if (successMessage()) {
+      <p class="ui-alert ui-alert-success" role="status">{{ successMessage() }}</p>
+    }
+  </div>
+}
+
+<!-- Week 13 - Rostislav: book an appointment for a patient -->
+<section class="ui-card">
+  <div class="ui-card-header">
+    <div>
+      <h2>Book for a patient</h2>
+      <p>For example, when a patient calls the clinic.</p>
+    </div>
+  </div>
+  <div class="ui-card-body">
+    @if (!selectedPatient()) {
+      <form class="ui-inline-form" (ngSubmit)="searchPatients()">
+        <input class="ui-input search-input" name="patient_query" [(ngModel)]="patientQuery"
+          placeholder="Name, email or phone" aria-label="Find a patient" minlength="2" required>
+        <button type="submit" class="ui-btn ui-btn-primary" [disabled]="searchingPatients()">
+          {{ searchingPatients() ? 'Searching…' : 'Find patient' }}
+        </button>
+      </form>
+    } @else {
+      <div class="selected-patient">
+        <span class="patient-avatar">{{ selectedPatient()!.full_name.charAt(0) }}</span>
+        <div>
+          <strong>{{ selectedPatient()!.full_name }}</strong>
+          <span class="ui-cell-sub">{{ selectedPatient()!.email }} · {{ selectedPatient()!.phone }}</span>
+        </div>
+        <button type="button" class="ui-btn" (click)="resetBooking()">Change patient</button>
+      </div>
+
+      <form (ngSubmit)="bookForPatient()">
+        <div class="ui-form-grid">
+          <label class="ui-field">Doctor
+            <select name="book_doctor" [(ngModel)]="bookDoctorId" (ngModelChange)="bookSlotId = null" required>
+              <option [ngValue]="null" disabled>Choose a doctor</option>
+              @for (d of bookDoctors(); track d.doctor_id) {
+                <option [ngValue]="d.doctor_id">{{ d.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="ui-field">Time
+            <select name="book_slot" [(ngModel)]="bookSlotId" [disabled]="bookDoctorId === null" required>
+              <option [ngValue]="null" disabled>{{ bookDoctorId === null ? 'Choose a doctor first' : 'Choose a time' }}</option>
+              @for (s of slotsOfBookDoctor(); track s.slot_id) {
+                <option [ngValue]="s.slot_id">
+                  {{ s.slot_date | date: 'dd.MM.yyyy' }} {{ s.start_time.slice(0, 5) }}–{{ s.end_time.slice(0, 5) }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="ui-field ui-field-wide">Reason for the visit (optional)
+            <textarea name="book_reason" [(ngModel)]="bookReason" maxlength="1000" rows="3"></textarea>
+          </label>
+        </div>
+        <div class="ui-form-actions">
+          <button type="submit" class="ui-btn ui-btn-primary" [disabled]="bookSlotId === null || booking()">
+            {{ booking() ? 'Booking…' : 'Book appointment' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (bookError()) {
+      <p class="ui-alert ui-alert-error form-message">{{ bookError() }}</p>
+    }
+    @if (bookSuccess()) {
+      <p class="ui-alert ui-alert-success form-message">{{ bookSuccess() }}</p>
+    }
+  </div>
+
+  @if (!selectedPatient() && patientResults().length > 0) {
+    <div class="ui-table-scroll">
+      <table class="ui-table">
+        <thead><tr><th>Patient</th><th>Phone</th><th>Birth date</th><th></th></tr></thead>
+        <tbody>
+          @for (p of patientResults(); track p.patient_id) {
+            <tr>
+              <td>
+                <span class="ui-cell-strong">{{ p.full_name }}</span>
+                <span class="ui-cell-sub">{{ p.email }}</span>
+              </td>
+              <td>{{ p.phone }}</td>
+              <td>{{ p.birth_date | date: 'dd.MM.yyyy' }}</td>
+              <td>
+                <div class="ui-row-actions">
+                  <button type="button" class="ui-btn ui-btn-soft" (click)="choosePatient(p)">Choose</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<!-- Active appointments: reschedule or cancel -->
+<section class="ui-card">
+  <div class="ui-card-header">
+    <div>
+      <h2>Active appointments</h2>
+      <p>Move an appointment to the same doctor or another doctor of the same specialty.</p>
+    </div>
+    <span class="ui-count">{{ appointments().length }} booked</span>
+  </div>
+
+  @if (appointments().length === 0) {
+    <p class="ui-empty">No active appointments.</p>
+  } @else {
+    <div class="ui-table-scroll">
+      <table class="ui-table">
+        <thead>
+          <tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Reason</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (a of appointments(); track a.appointment_id) {
+            <tr>
+              <td class="ui-cell-strong">{{ a.patient_name }}</td>
+              <td>
+                {{ a.doctor_name }}
+                <span class="ui-cell-sub">{{ a.specialty }}</span>
+              </td>
+              <td>{{ a.slot_date | date: 'dd.MM.yyyy' }}</td>
+              <td>{{ a.start_time.slice(0, 5) }}–{{ a.end_time.slice(0, 5) }}</td>
+              <td class="ui-cell-text">{{ a.reason || '—' }}</td>
+              <td>
+                <div class="ui-row-actions">
+                  <button type="button" class="ui-btn ui-btn-soft"
+                    [disabled]="reschedulingId() === a.appointment_id"
+                    (click)="startReschedule(a)">Reschedule</button>
+                  <button type="button" class="ui-btn ui-btn-danger"
+                    (click)="cancelAppointment(a.appointment_id)">Cancel</button>
+                </div>
+              </td>
+            </tr>
+            @if (reschedulingId() === a.appointment_id) {
+              <tr class="ui-inline-row">
+                <td colspan="6">
+                  <div class="ui-inline-form">
+                    @if (rescheduleLoading()) {
+                      <span class="ui-muted">Loading free times…</span>
+                    } @else if (rescheduleGroups().length === 0) {
+                      <span class="ui-muted">No free times for {{ a.specialty }} in the next two weeks.</span>
+                      <button type="button" class="ui-btn" (click)="closeReschedule()">Close</button>
+                    } @else {
+                      <label for="new-slot-{{ a.appointment_id }}">New time ({{ a.specialty }}):</label>
+                      <select class="ui-input" id="new-slot-{{ a.appointment_id }}"
+                        [(ngModel)]="newSlotId" name="new_slot_{{ a.appointment_id }}">
+                        <option [ngValue]="null" disabled>Choose a doctor and time</option>
+                        @for (g of rescheduleGroups(); track g.doctor_id) {
+                          <optgroup [label]="g.doctor_name + (g.doctor_id === a.doctor_id ? ' (current doctor)' : '')">
+                            @for (s of g.slots; track s.slot_id) {
+                              <option [ngValue]="s.slot_id">
+                                {{ s.slot_date | date: 'dd.MM.yyyy' }} {{ s.start_time.slice(0, 5) }}–{{ s.end_time.slice(0, 5) }}
+                              </option>
+                            }
+                          </optgroup>
+                        }
+                      </select>
+                      <button type="button" class="ui-btn ui-btn-primary"
+                        [disabled]="newSlotId === null || savingReschedule()"
+                        (click)="confirmReschedule(a.appointment_id)">
+                        {{ savingReschedule() ? 'Saving…' : 'Confirm' }}
+                      </button>
+                      <button type="button" class="ui-btn" (click)="closeReschedule()">Close</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

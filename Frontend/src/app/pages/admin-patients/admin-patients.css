@@ -1,0 +1,25 @@
+/* Week 14 - Rostislav: Patients page of the admin panel.
+   Cards, tables, forms and buttons come from the shared ui- classes in src/styles.css. */
+:host {
+  display: block;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 240px;
+  max-width: 420px;
+}
+
+.form-message {
+  margin: 16px 0 0;
+}
+
+.edit-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 2px 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
