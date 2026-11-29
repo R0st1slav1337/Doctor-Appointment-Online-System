@@ -5,11 +5,11 @@ from .views import (
     phone_countries_list, specialties_list, admin_doctors, doctor_load_report,
     logout, change_password, my_profile, my_appointments,
     book_appointment, admin_appointments, cancel_my_appointment,
-    deactivate_doctor, reschedule_my_appointment, respond_to_rebooking,
+    deactivate_doctor, reschedule_my_appointment, respond_to_rebooking, edit_my_appointment_reason,
 
     download_doctor_load_report, submit_doctor_review,
   
-    admin_audit_log,
+    admin_audit_log, admin_patient_detail,
 )
 
 # Week 12 - Gulsezim
@@ -20,6 +20,7 @@ from .doctor_dashboard import (
     doctor_leave,
     admin_leave_requests,
     admin_review_leave,
+    doctor_day,
 )
 
 from .notifications import my_notifications, read_notification, choose_alternative
@@ -42,7 +43,9 @@ urlpatterns = [
     path('admin/appointments/reschedule/', admin_reschedule_appointment),
     path('admin/appointments/book/', admin_book_appointment),
     path('admin/patients/', admin_patients),
+    path('admin/patients/<int:patient_id>/', admin_patient_detail),   # Week 14 - Rostislav
     path('me/appointments/cancel/', cancel_my_appointment),
+    path('me/appointments/reason/', edit_my_appointment_reason),   # Week 14 - Rostislav
     path('me/password/', change_password),
     path('logout/', logout),
     path('specialties/', specialties_list),
@@ -59,6 +62,7 @@ urlpatterns = [
     # Week 12 - Gulsezim
     # Doctor can see today's patients and update visit results.
     path('doctor/today/', doctor_today),
+    path('doctor/day/', doctor_day),                                # Week 14 - Rostislav
     path('doctor/appointments/mark/', doctor_mark_appointment),
 
     # Doctor sends vacation or sick leave requests.
