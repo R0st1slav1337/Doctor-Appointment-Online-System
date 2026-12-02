@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/AuthService';
 import { PhoneCountry, PhoneService } from '../../services/PhoneService';
+import { errorText } from '../../services/http-errors';
 
 @Component({
   selector: 'app-register',
@@ -44,9 +45,9 @@ export class Register implements OnInit {
         this.loadingCountries.set(false);
         if (!list.length) this.countryError.set('No countries are available. Please check the database setup.');
       },
-      error: () => {
+      error: (err) => {
         this.loadingCountries.set(false);
-        this.countryError.set('Could not load countries from the server. Check that the backend is running, then retry.');
+        this.countryError.set(errorText(err, 'Could not load the list of countries. Please retry.'));
       }
     });
   }
@@ -102,7 +103,7 @@ export class Register implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
-          this.errorMessage.set(err.error?.detail ?? 'Failed to connect to the server.');
+          this.errorMessage.set(errorText(err, 'Could not register. Please try again.'));
         }
       });
   }

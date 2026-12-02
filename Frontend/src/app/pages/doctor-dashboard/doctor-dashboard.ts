@@ -5,6 +5,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
+import { errorText } from '../../services/http-errors';
 
 const API = environment.apiUrl;
 
@@ -83,7 +84,7 @@ export class DoctorDashboard implements OnInit {
       },
       error: err => {
         this.errorMessage.set(
-          err.error?.detail ?? 'Could not load patients.'
+          errorText(err, 'Could not load patients.')
         );
       }
     });
@@ -92,7 +93,7 @@ export class DoctorDashboard implements OnInit {
       next: rows => this.leaveRequests.set(rows),
       error: err => {
         this.errorMessage.set(
-          err.error?.detail ?? 'Could not load leave requests.'
+          errorText(err, 'Could not load leave requests.')
         );
       }
     });
@@ -117,7 +118,7 @@ export class DoctorDashboard implements OnInit {
       error: err => {
         this.busy.set(false);
         this.errorMessage.set(
-          err.error?.detail ?? 'Could not update appointment.'
+          errorText(err, 'Could not update appointment.')
         );
       }
     });
@@ -137,7 +138,7 @@ export class DoctorDashboard implements OnInit {
       error: err => {
         this.dayLoading.set(false);
         this.errorMessage.set(
-          err.error?.detail ?? 'Could not load the appointments of this day.'
+          errorText(err, 'Could not load the appointments of this day.')
         );
       }
     });
@@ -205,7 +206,7 @@ export class DoctorDashboard implements OnInit {
       error: err => {
         this.busy.set(false);
         this.errorMessage.set(
-          err.error?.detail ?? 'Could not send request.'
+          errorText(err, 'Could not send request.')
         );
       }
     });

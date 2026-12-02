@@ -10,6 +10,7 @@ export interface Session {
   token: string;
   email: string;
   role: string;
+  expires_at?: string; // Week 14 - Amina: when the server stops accepting the token (24 hours after login)
 }
 
 export interface RegisterForm {
@@ -28,15 +29,38 @@ export class AuthService {
   token = signal<string | null>(localStorage.getItem('token'));
   email = signal<string | null>(localStorage.getItem('email'));
   role = signal<string | null>(localStorage.getItem('role'));
+  // Week 14 - Amina: true when an old session was found expired; the login page then explains why
+  sessionExpired = signal(false);
+
+  constructor() {
+    // the site was opened again after the token expired: forget the old login at once,
+    // so the menu does not show "logged in" while every request would fail
+    if (this.isExpired()) {
+      this.clearSession();
+      this.sessionExpired.set(true);
+    }
+  }
 
   isLoggedIn() {
     return this.token() !== null;
+  }
+
+  /** The token's expiry time has passed (known from the login answer). The server checks it too. */
+  isExpired(): boolean {
+    const expires = localStorage.getItem('expires_at');
+    return !!expires && new Date(expires).getTime() <= Date.now();
   }
 
   private saveSession(res: Session) {
     localStorage.setItem('token', res.token);
     localStorage.setItem('email', res.email);
     localStorage.setItem('role', res.role);
+    if (res.expires_at) {
+      localStorage.setItem('expires_at', res.expires_at);
+    } else {
+      localStorage.removeItem('expires_at');
+    }
+    this.sessionExpired.set(false);
     this.token.set(res.token);
     this.email.set(res.email);
     this.role.set(res.role);
@@ -74,10 +98,19 @@ export class AuthService {
     localStorage.removeItem('token');
     localStorage.removeItem('email');
     localStorage.removeItem('role');
+    localStorage.removeItem('expires_at');
     this.token.set(null);
     this.email.set(null);
     this.role.set(null);
   }
+}
+
+/** Week 14 - Amina: the page to return to after login; only our own paths (no "//evil.com"). */
+export function safeReturnUrl(url: string | null | undefined): string {
+  if (!url || !url.startsWith('/') || url.startsWith('//') || url.startsWith('/login')) {
+    return '/';
+  }
+  return url;
 }
 
 // Adds "Authorization: Token ..." to every request to our API, so later pages do not need to care about it.
@@ -94,10 +127,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
-      const isLogout = req.url.startsWith(`${API}/logout/`);
-      if (err.status === 401 && token && isOurApi && !isLogout) {
+      // Week 14 - Amina: a wrong password on the login page is also 401, but that is not an expired session
+      const noRedirect = ['/logout/', '/login/', '/register/'].some((path) => req.url.startsWith(API + path));
+      if (err.status === 401 && token && isOurApi && !noRedirect) {
         auth.clearSession();
-        router.navigate(['/login'], { queryParams: { expired: 1 } });
+        const returnUrl = safeReturnUrl(router.url);
+        router.navigate(['/login'], { queryParams: { expired: 1, ...(returnUrl !== '/' ? { returnUrl } : {}) } });
       }
       return throwError(() => err);
     })
@@ -105,12 +140,22 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 };
 
 // Closes a page for everybody except the listed roles. The backend still checks the role too.
+// Week 14 - Amina: an expired session is also sent to the login page (with the message),
+// and after login the user comes back to the page he wanted to open.
 export function roleGuard(...roles: string[]): CanActivateFn {
-  return () => {
+  return (_route, state) => {
     const auth = inject(AuthService);
     const router = inject(Router);
+    if (auth.isLoggedIn() && auth.isExpired()) {
+      auth.clearSession();
+      auth.sessionExpired.set(true);
+    }
     if (!auth.isLoggedIn()) {
-      return router.createUrlTree(['/login']);
+      const queryParams: Record<string, string | number> = { returnUrl: state.url };
+      if (auth.sessionExpired()) {
+        queryParams['expired'] = 1;
+      }
+      return router.createUrlTree(['/login'], { queryParams });
     }
     if (!roles.includes(auth.role() ?? '')) {
       return router.createUrlTree(['/']);

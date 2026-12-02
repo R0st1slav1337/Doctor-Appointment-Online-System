@@ -43,6 +43,7 @@ PROTECTED = [
     ('get', '/api/admin/patients/', {'admin'}),
     ('get', '/api/admin/patients/1/', {'admin'}),
     ('patch', '/api/admin/patients/1/', {'admin'}),
+    ('post', '/api/admin/patients/1/reset-password/', {'admin'}),
     ('post', '/api/admin/appointments/book/', {'admin'}),
     ('get', '/api/admin/doctors/', {'admin'}),
     ('patch', '/api/admin/doctors/1/', {'admin'}),
@@ -130,6 +131,13 @@ class AccessMatrixTests(TestCase):
         for method, url, _ in PROTECTED:
             response = getattr(client_with(self.no_role_token), method)(url, {}, format='json')
             self.assertEqual(response.status_code, 403, f'{method.upper()} {url}')
+
+    # Week 14 - Amina: an unknown address gives JSON, not an HTML page (tests run with DEBUG=False, like Render)
+    def test_unknown_address_gives_json_404(self):
+        response = client_with().get('/api/no-such-page/')
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response['Content-Type'], 'application/json')
+        self.assertIn('detail', response.json())
 
     # Week 13 - Amina: nobody can add an endpoint and forget about access rules
     def test_every_endpoint_is_in_the_access_lists(self):
@@ -444,6 +452,58 @@ class OwnDataTests(TestCase):
                       {'birth_date': '2999-01-01'}):
             self.assertEqual(admin.patch(url, {**same, **wrong}, format='json').status_code, 400, wrong)
 
+
+    # --- Week 14 - Amina: patient edits own profile, administrator resets a password ---------------
+
+    def test_patient_edits_own_profile(self):
+        client = client_with(self.token_b)
+        response = client.patch('/api/me/profile/', {
+            'full_name': 'Patient B Renamed', 'birth_date': '1990-03-04', 'email': 'hacker@mail.test',
+            'phone_country': 'KZ', 'phone': '701 555 44 33'}, format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+        contacts = response.data['contacts']
+        self.assertEqual((contacts['full_name'], str(contacts['birth_date']), contacts['phone']),
+                         ('Patient B Renamed', '1990-03-04', '+77015554433'))
+        self.assertEqual(contacts['email'], 'b@mail.test')   # the email (login) is not changed here
+
+        # the same rules as at registration
+        for wrong in ({'full_name': '   '}, {'full_name': 'x' * 121}, {'birth_date': '2999-01-01'},
+                      {'birth_date': '1899-12-31'}, {'birth_date': 'yesterday'}, {'phone': '123'},
+                      {'phone': '7010000001'}):   # the phone of patient A
+            self.assertEqual(client.patch('/api/me/profile/', wrong, format='json').status_code, 400, wrong)
+        # nothing was changed by the wrong requests
+        self.assertEqual(client.get('/api/me/profile/').data['contacts']['full_name'], 'Patient B Renamed')
+
+    def test_doctor_cannot_edit_patient_profile(self):
+        response = client_with(self.token_doc1).patch('/api/me/profile/', {'full_name': 'X'}, format='json')
+        self.assertEqual(response.status_code, 403)
+
+    def test_admin_resets_patient_password(self):
+        user_b = User.objects.get(username='b@mail.test')
+        old_hash = user_b.password
+        response = client_with(self.token_admin).post(f'/api/admin/patients/{self.patient_b}/reset-password/')
+        self.assertEqual(response.status_code, 200, response.data)
+        temporary = response.data['temporary_password']
+        self.assertRegex(temporary, r'^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$')
+
+        user_b.refresh_from_db()
+        self.assertNotEqual(user_b.password, old_hash)
+        self.assertTrue(user_b.password.startswith('argon2'))   # only the hash is stored
+        self.assertNotIn(temporary, user_b.password)
+        # every device of the patient is logged out
+        self.assertEqual(client_with(self.token_b).get('/api/me/profile/').status_code, 401)
+        # the old password no longer works, the temporary one does
+        self.assertEqual(APIClient().post('/api/login/', {'email': 'b@mail.test', 'password': 'Str0ng-Pass-77'},
+                                          format='json').status_code, 401)
+        login = APIClient().post('/api/login/', {'email': 'b@mail.test', 'password': temporary}, format='json')
+        self.assertEqual(login.status_code, 200)
+        # the patient sets an own password with the existing "change password"
+        changed = client_with(login.data['token']).post('/api/me/password/', {
+            'old_password': temporary, 'new_password': 'My-New-Pass-2026'}, format='json')
+        self.assertEqual(changed.status_code, 200, changed.data)
+
+        self.assertEqual(client_with(self.token_admin).post('/api/admin/patients/999999/reset-password/')
+                         .status_code, 404)
 
     def test_admin_cannot_book_for_unknown_patient(self):
         response = client_with(self.token_admin).post('/api/admin/appointments/book/', {

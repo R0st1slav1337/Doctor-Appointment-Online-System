@@ -4,6 +4,7 @@ import { EMPTY, Subscription, catchError, switchMap, tap, timer } from 'rxjs';
 import { DoctorService } from '../../services/DoctorService';
 import { DatePipe } from '@angular/common';
 import { AuthService } from '../../services/AuthService';
+import { errorText } from '../../services/http-errors';
 
 // Week 13 - Gulsezim
 
@@ -65,8 +66,8 @@ export class Home implements OnInit, OnDestroy {
               this.lastUpdated.set(new Date());
               this.errorMessage.set('');
             }),
-            catchError(() => {
-              this.errorMessage.set('Could not load the list of doctors.');
+            catchError((err) => {
+              this.errorMessage.set(errorText(err, 'Could not load the list of doctors.'));
               return EMPTY;
             })
           )

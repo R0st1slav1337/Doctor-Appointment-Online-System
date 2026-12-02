@@ -8,30 +8,15 @@
   font-size: 1.1rem;
 }
 
-.ok {
-  margin-left: 6px;
-  color: #067647;
-  font-size: 13px;
+/* Week 14 - Amina: edit own profile */
+.profile-form {
+  display: grid;
+  gap: 14px;
 }
 
-.phone-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.phone-input {
-  width: 11rem;
-}
-
-.dial {
-  font-weight: 600;
-}
-
-.phone-error {
-  margin: 8px 0 0;
+.profile-form .ui-alert,
+.profile-form .ui-hint {
+  margin: 0;
 }
 
 .alerts-body {

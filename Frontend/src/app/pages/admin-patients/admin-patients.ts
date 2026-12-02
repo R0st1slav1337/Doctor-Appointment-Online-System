@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { PhoneCountry, PhoneService } from '../../services/PhoneService';
+import { errorText } from '../../services/http-errors';
 
 const API = environment.apiUrl;
 
@@ -16,6 +17,13 @@ interface AdminPatient {
   phone_local: string;    // 7011234567 (without the country code)
   birth_date: string;
   active_appointments: number;
+}
+
+interface ResetResult {
+  patient_id: number;
+  full_name: string;
+  email: string;
+  temporary_password: string;
 }
 
 // Week 14 - Rostislav: "Patients" page of the admin panel.
@@ -50,6 +58,12 @@ export class AdminPatients implements OnInit {
   editPhone = '';
   editBirthDate = '';
 
+  // Week 14 - Amina: password reset. The temporary password lives only in this signal (the page memory):
+  // it is shown once, never saved in the browser, and disappears when the box is closed or the page is left.
+  resettingId = signal<number | null>(null);
+  resetResult = signal<ResetResult | null>(null);
+  copied = signal(false);
+
   ngOnInit(): void {
     this.phones.countries$.subscribe({
       next: (list) => this.countries.set(list)
@@ -74,7 +88,7 @@ export class AdminPatients implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(err.error?.detail ?? 'Failed to load patients.');
+        this.errorMessage.set(errorText(err, 'Failed to load patients.'));
       }
     });
   }
@@ -135,8 +149,51 @@ export class AdminPatients implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        this.editError.set(err.error?.detail ?? 'Failed to save the patient data.');
+        this.editError.set(errorText(err, 'Failed to save the patient data.'));
       }
     });
+  }
+
+  // Week 14 - Amina: the patient forgot the password and called the clinic.
+  resetPassword(p: AdminPatient): void {
+    if (!window.confirm(`Reset the password of ${p.full_name}?\n\nThe patient will be logged out on all devices `
+      + 'and will need the temporary password to log in.')) {
+      return;
+    }
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.resetResult.set(null);
+    this.copied.set(false);
+    this.resettingId.set(p.patient_id);
+    this.http.post<{ email: string; temporary_password: string }>(
+      `${API}/admin/patients/${p.patient_id}/reset-password/`, {}
+    ).subscribe({
+      next: (res) => {
+        this.resettingId.set(null);
+        this.resetResult.set({ patient_id: p.patient_id, full_name: p.full_name, email: res.email,
+                               temporary_password: res.temporary_password });
+        window.scrollTo({ top: 0, behavior: 'smooth' });   // the box is above the table
+      },
+      error: (err) => {
+        this.resettingId.set(null);
+        this.errorMessage.set(errorText(err, 'Could not reset the password. Please try again.'));
+      }
+    });
+  }
+
+  copyPassword(): void {
+    const result = this.resetResult();
+    if (!result) {
+      return;
+    }
+    navigator.clipboard?.writeText(result.temporary_password).then(
+      () => this.copied.set(true),
+      () => this.copied.set(false)
+    );
+  }
+
+  closeReset(): void {
+    this.resetResult.set(null);
+    this.copied.set(false);
   }
 }
