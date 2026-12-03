@@ -1,0 +1,37 @@
+digraph UseCases {
+  rankdir=LR; graph [fontname="Helvetica", fontsize=12, nodesep=0.25, ranksep=1.2, label="Online Doctor Appointment System - use-case diagram", labelloc=t, fontsize=16];
+  node [fontname="Helvetica", fontsize=11]; edge [arrowhead=none, color="#555555"];
+
+  Guest   [shape=box, style="rounded", label="Guest\n(actor)"];
+  Patient [shape=box, style="rounded", label="Patient\n(actor)"];
+  Doctor  [shape=box, style="rounded", label="Doctor\n(actor)"];
+  Admin   [shape=box, style="rounded", label="Clinic Administrator\n(actor)"];
+  Manager [shape=box, style="rounded", label="Manager\n(actor)"];
+
+  subgraph cluster_system {
+    label="System"; style=rounded; color="#333333";
+    node [shape=ellipse];
+    UC1  [label="View doctors, profiles\nand free times"];
+    UC2  [label="Register as a patient"];
+    UC3  [label="Log in / log out"];
+    UC4  [label="Book an appointment\nwith a reason"];
+    UC5  [label="Cancel or reschedule\nown appointment"];
+    UC6  [label="Answer rebooking\nnotification"];
+    UC7  [label="Rate a completed visit"];
+    UC8  [label="View patients of a day"];
+    UC9  [label="Mark visit completed\nor no-show"];
+    UC10 [label="Request leave"];
+    UC11 [label="Book / reschedule / cancel\nfor any patient"];
+    UC12 [label="Manage doctors and\nweekly schedules"];
+    UC13 [label="Manage patients,\nreset password"];
+    UC14 [label="Approve leave requests"];
+    UC15 [label="Search change history"];
+    UC16 [label="View workload reports,\ndownload Excel"];
+  }
+
+  Guest -> UC1; Guest -> UC2;
+  Patient -> UC1; Patient -> UC3; Patient -> UC4; Patient -> UC5; Patient -> UC6; Patient -> UC7;
+  Doctor -> UC3; Doctor -> UC8; Doctor -> UC9; Doctor -> UC10;
+  Admin -> UC3; Admin -> UC11; Admin -> UC12; Admin -> UC13; Admin -> UC14; Admin -> UC15; Admin -> UC16;
+  Manager -> UC3; Manager -> UC16;
+}

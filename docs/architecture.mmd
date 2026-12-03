@@ -1,0 +1,14 @@
+flowchart LR
+    U["User's browser<br/>(guest, patient, doctor,<br/>admin, manager)"]
+    subgraph Render["Render (free plan)"]
+      FE["Frontend<br/>Angular 21, TypeScript<br/>Static Site<br/>src/Frontend"]
+      BE["Backend API<br/>Django REST Framework<br/>gunicorn, Web Service<br/>src/Backend"]
+    end
+    subgraph Neon["Neon (Frankfurt)"]
+      DB[("PostgreSQL 17<br/>tables, functions, triggers<br/>database/, seed/")]
+    end
+    GH["GitHub<br/>repository + Actions CI"]
+    U -- "HTTPS: pages (HTML, JS, CSS)" --> FE
+    U -- "HTTPS: JSON requests<br/>Authorization: Token" --> BE
+    BE -- "SQL over SSL<br/>role clinic_app (least privilege)" --> DB
+    GH -- "merge to main = auto deploy" --> Render
