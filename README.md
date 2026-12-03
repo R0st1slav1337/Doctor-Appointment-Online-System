@@ -1,10 +1,39 @@
 # Online Doctor Appointment System
 
+| | |
+|---|---|
+| Lecture time | 09:00-12:00 |
+| Group number and name |  |
+| Team number | 13 |
+| Project name | Online Doctor Appointment System |
+| Live site | https://online-doctor-appointment-web.onrender.com |
+
+## Team
+| Student ID | GitHub username | My contribution |
+|---|---|---|
+| 24B031854 | [R0st1slav1337](https://github.com/R0st1slav1337) | Team lead and integration: repository, CI, merges, deploy (Render + Neon); login and roles, patient registration, rescheduling, admin panel (appointments, patients, doctors, schedules), history search, doctor's day view |
+| 24B031715 | [gulsezim12](https://github.com/gulsezim12) | Weekly doctor schedules, automatic slot generation, doctor absences, doctor dashboard with leave requests, doctor profiles and cards, more demo doctors, multi-language site (EN / RU / KZ) |
+| 24B032027 | [gitAMN07](https://github.com/gitAMN07) | Security of the system: phone with country, Argon2 password hashes, login limit, token expiry, limited DB role `clinic_app`, change history of appointments, safe server settings, access tests for every endpoint, admin password reset, clear error messages, 404 page |
+| 24B031732 | [zhanerke0613](https://github.com/zhanerke0613) | Doctor deactivation with automatic rebooking, patient approval of a rebooking, notifications, choosing another doctor or time, database refactoring with doctor profile fields |
+| 24B031974 | [altynaiserikqyzy](https://github.com/altynaiserikqyzy) | Manager reports with doctor and date filters and a status chart, Excel export, ratings and reviews after completed visits, free-slot refresh, improvements of slot and account pages |
+
+## What the system does
 Angular (frontend) + Django REST Framework (backend) + PostgreSQL.
 
 Patients find a doctor and book a free time online; doctors see their patients and mark visit results;
 the clinic administrator manages appointments, patients, doctors and schedules; the manager sees workload reports.
 The site is available in English, Russian and Kazakh (switcher in the menu). Live version: see "Deploy" below.
+
+## Demo components (end-term status)
+| Component | Status | What is done | Code |
+|---|---|---|---|
+| 5+ functions | Works | Registration and login with roles; book a free time; cancel / reschedule own appointment; doctor's day and visit results; leave requests; notifications; ratings; workload reports with Excel | [views.py](src/Backend/api/views.py), [doctor_dashboard.py](src/Backend/api/doctor_dashboard.py), [pages](src/Frontend/src/app/pages) |
+| Multi-language | Works | English, Russian, Kazakh; switcher in the menu, the choice is remembered | [i18n](src/Frontend/src/app/i18n) |
+| Search | Works | Change history: by patient (name, email, phone), doctor, specialty, appointment number, type of change and dates; patients search in the admin panel | [admin-audit](src/Frontend/src/app/pages/admin-audit), `GET /api/admin/audit/` |
+| Admin panel | Works | Tabs: Appointments, Patients, Doctors (with weekly schedule), Leave requests, History | [admin-layout](src/Frontend/src/app/pages/admin-layout) |
+
+Project documents (aim, objectives, competitors, SWOT, use-case, ER and architecture diagrams): [docs/](docs/README.md).
+AI tools we used: [AI_USAGE.md](AI_USAGE.md).
 
 ## Features by role
 | Role | What they can do | Pages |
@@ -113,7 +142,7 @@ Open http://localhost:4200 - you should see the list of doctors.
 | Everything at once | open a Pull Request | GitHub Actions creates a fresh database from the SQL files, runs the SQL and Django tests and builds Angular |
 
 ## 4. Deploy (Render + Neon)
-The deploy is maintained by **Rostislav**. Please do not change anything in the Render or Neon dashboards yourself.
+The deploy is maintained by **24B031854**. Please do not change anything in the Render or Neon dashboards yourself.
 
 | Part | Where | Address |
 |---|---|---|
@@ -129,8 +158,8 @@ environment variables in the Render dashboard, never in the repository.
 **What updates by itself and what does not.**
 - Code: every merge to `main` rebuilds the website and the API on Render in 2-3 minutes. That is why we merge only green PRs.
 - Database: **not** automatic. If your PR changes a file in `database/` (new table, column, status, function),
-  write to Rostislav in the PR, and he will update the Neon database.
-- Also tell Rostislav if you add a Python package to `requirements.txt`, a new environment variable in `settings.py`,
+  write to 24B031854 in the PR, and he will update the Neon database.
+- Also tell 24B031854 if you add a Python package to `requirements.txt`, a new environment variable in `settings.py`,
   or change how the frontend calls the API.
 
 **Good to know.**
@@ -139,7 +168,7 @@ environment variables in the Render dashboard, never in the repository.
 - The live site uses the demo logins from section 2. For the final defense they are replaced by real staff accounts.
 
 <details>
-<summary>Setup from scratch (Rostislav)</summary>
+<summary>Setup from scratch (24B031854)</summary>
 
 **1. Neon database.** Project in Frankfurt, database `neondb`, owner `neondb_owner`. Connect from DataGrip with SSL
 (mode require). Roles must be created with SQL, not in the Neon dashboard: dashboard roles become members of
@@ -184,18 +213,18 @@ check that `99_tests.sql` gives `failed = 0`.
 </details>
 
 ## Task 10: who did what
-- Weekly doctor schedules with lunch break and slot generation (`weekly_schedules`, `generate_slots`) - Gulsezim
-- Doctor deactivation with automatic rebooking - Zhanerke
-- Phone with country selection and longer appointment reason - Amina
-- Automatic refresh of the doctors list and free slots (every 30 seconds) - Altynai
-- Role rules, README, merge of the above into one schema - Rostislav
+- Weekly doctor schedules with lunch break and slot generation (`weekly_schedules`, `generate_slots`) - 24B031715
+- Doctor deactivation with automatic rebooking - 24B031732
+- Phone with country selection and longer appointment reason - 24B032027
+- Automatic refresh of the doctors list and free slots (every 30 seconds) - 24B031974
+- Role rules, README, merge of the above into one schema - 24B031854
 
 ## Task 11: who did what
 - Password storage and account security (Argon2, one place for the hash, login attempt limit, server logout,
-  password change), phone country on the frontend, profile with contacts and own appointments with the reason - Amina
+  password change), phone country on the frontend, profile with contacts and own appointments with the reason - 24B032027
   (`api/throttles.py`, `services/PhoneService.ts`, `pages/me`)
 
-## Week 12: security (Amina)
+## Week 12: security (24B032027)
 - The site runs as the limited database role `clinic_app` (`03_roles.sql`, `api/db_roles.py`, tests in `99_tests.sql`)
 - Login tokens expire after 24 hours (`api/authentication.py`); the site then opens the login page with a message
 - Blocked login (429) shows "try again in N s" with a countdown instead of "Failed to connect"
@@ -204,52 +233,52 @@ check that `99_tests.sql` gives `failed = 0`.
 
 ## Week 13: who did what
 - Administrator part: booking for a patient, rescheduling any appointment (same doctor or same specialty),
-  editing the doctor profile, reactivating doctors, login block for deactivated doctors - Rostislav
+  editing the doctor profile, reactivating doctors, login block for deactivated doctors - 24B031854
 - Change history of appointments (`appointment_audit`, admin page "History"), security settings for the real
-  server (`check --deploy` clean), test that every endpoint is in the access lists, section "Security" below - Amina
-- Public doctor profile page, new interface of the doctor cards, more doctors in the demo data - Gulsezim
+  server (`check --deploy` clean), test that every endpoint is in the access lists, section "Security" below - 24B032027
+- Public doctor profile page, new interface of the doctor cards, more doctors in the demo data - 24B031715
 - Notifications for patients (bell in the menu): rebooking, cancellation, reminder the day before;
-  choosing another doctor or time after a rebooking - Zhanerke
-- Excel download of the workload report, patient ratings and reviews of completed visits - Altynai
+  choosing another doctor or time after a rebooking - 24B031732
+- Excel download of the workload report, patient ratings and reviews of completed visits - 24B031974
 
 ## Week 14: who did what
-- Admin panel split into tabs (`pages/admin-layout`): Appointments, Patients, Doctors, Leave requests, History - Rostislav
+- Admin panel split into tabs (`pages/admin-layout`): Appointments, Patients, Doctors, Leave requests, History - 24B031854
 - History search: patient name, email or phone, doctor, appointment number, specialty, type of change, visit dates
-  (`GET /api/admin/audit/`) - Rostislav
+  (`GET /api/admin/audit/`) - 24B031854
 - Patients tab: list and search, the administrator edits name, email, phone and date of birth
-  (`/api/admin/patients/<id>/`); a new email also becomes the patient's login - Rostislav
+  (`/api/admin/patients/<id>/`); a new email also becomes the patient's login - 24B031854
 - Patient edits the reason for the visit of an own future appointment (`/api/me/appointments/reason/`),
-  shown in the History as "Reason edited" - Rostislav
-- Doctor dashboard: "Appointments by Day" block, tomorrow first, previous/next day (`/api/doctor/day/`) - Rostislav
+  shown in the History as "Reason edited" - 24B031854
+- Doctor dashboard: "Appointments by Day" block, tomorrow first, previous/next day (`/api/doctor/day/`) - 24B031854
 - Doctor's weekly schedule on the Doctors tab (`/api/admin/doctors/<id>/schedule/`): working days, hours and lunch;
   free times from tomorrow are made again, booked appointments outside the new hours are listed for the admin
-  (`database/06_week14_schedule.sql`) - Rostislav
+  (`database/06_week14_schedule.sql`) - 24B031854
 - Doctor's professional information (experience, education, languages, biography) moved from the frontend
-  to the database (`database/07_week14_doctor_profiles.sql`); the administrator edits it on the Doctors tab - Rostislav
+  to the database (`database/07_week14_doctor_profiles.sql`); the administrator edits it on the Doctors tab - 24B031854
 - **Password reset by the administrator** (no email: Render's free plan blocks SMTP). Admin panel -> Patients ->
   "Reset password": the server makes a temporary password (like `Kx7m-Pq4r-Zt9w`), shows it **once** and saves only
   its Argon2 hash; all the patient's tokens are deleted (logged out everywhere). The patient logs in with it and sets
-  an own password in Profile -> Change password. `POST /api/admin/patients/<id>/reset-password/` - Amina
+  an own password in Profile -> Change password. `POST /api/admin/patients/<id>/reset-password/` - 24B032027
 - **Patient edits own profile:** name, phone with country, date of birth - the same checks as at registration,
-  the phone stays unique. The email (login) is changed only by the administrator. `PATCH /api/me/profile/` - Amina
+  the phone stays unique. The email (login) is changed only by the administrator. `PATCH /api/me/profile/` - 24B032027
 - **Only JSON on the real server:** with `DJANGO_DEBUG=0` the HTML "browsable API" is off (`settings.py`), and an unknown
-  address or an unexpected error answers `{"detail": ...}` instead of an HTML page (`api/errors.py`). - Amina
+  address or an unexpected error answers `{"detail": ...}` instead of an HTML page (`api/errors.py`). - 24B032027
 - **Clear error messages:** every page uses `errorText()` (`services/http-errors.ts`): the server's text if there is one,
-  otherwise a readable message for 403/404/429/500 - never "Failed to connect" or an HTML page. - Amina
+  otherwise a readable message for 403/404/429/500 - never "Failed to connect" or an HTML page. - 24B032027
 - **"Server is waking up, please wait..."** (`services/ServerStatus.ts`): a request slower than 4 s or a failed
   connection shows a banner; GET requests are repeated every 5 s for up to a minute while Render starts.
-  POST is never repeated (it could book twice). - Amina
-- **Page 404** (`pages/not-found`) for unknown addresses instead of a silent jump to the home page. - Amina
+  POST is never repeated (it could book twice). - 24B032027
+- **Page 404** (`pages/not-found`) for unknown addresses instead of a silent jump to the home page. - 24B032027
 - **Expired token on every page:** the login answer has `expires_at`; an expired session is cleared when the site opens,
   protected pages send to the login page with "Your session has expired", and after login the user returns to
   the page he wanted. A 401 from any request does the same. A wrong password on the login page is not mistaken for an
-  expired session. - Amina
+  expired session. - 24B032027
 - Tests: `api/test_access.py` (profile edit rules, reset password flow, JSON 404), `services/ServerStatus.spec.ts`
-  (`npx ng test --watch=false`) - Amina
-- Multi-language site: English, Russian, Kazakh (`i18n/`, switcher in the menu, the choice is remembered) - Gulsezim
-- Reports: date and doctor filters, appointments by status, stacked bar chart, Excel with the same filters - Altynai
+  (`npx ng test --watch=false`) - 24B032027
+- Multi-language site: English, Russian, Kazakh (`i18n/`, switcher in the menu, the choice is remembered) - 24B031715
+- Reports: date and doctor filters, appointments by status, stacked bar chart, Excel with the same filters - 24B031974
 - Database files merged into one schema: the `05_*` files (reviews, notifications) are now part of `01`-`03`;
-  a doctor on leave is no longer chosen for automatic rebooking - Zhanerke
+  a doctor on leave is no longer chosen for automatic rebooking - 24B031732
 
 ## Security (how it works)
 Every request to the API goes through the same checks, from the browser down to the database:
