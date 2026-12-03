@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -7,7 +8,7 @@ import { PhoneCountry, PhoneService } from '../../services/PhoneService';
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [TranslatePipe, FormsModule, RouterLink],
   templateUrl: './register.html',
   styleUrls: ['../login/login.css', './register.css']
 })

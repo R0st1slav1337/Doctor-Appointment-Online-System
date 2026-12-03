@@ -4,10 +4,10 @@
 @if (errorMessage() || successMessage()) {
   <div class="ui-sticky-alerts">
     @if (errorMessage()) {
-      <p class="ui-alert ui-alert-error" role="alert">{{ errorMessage() }}</p>
+      <p class="ui-alert ui-alert-error" role="alert">{{ (errorMessage()) | translate }}</p>
     }
     @if (successMessage()) {
-      <p class="ui-alert ui-alert-success" role="status">{{ successMessage() }}</p>
+      <p class="ui-alert ui-alert-success" role="status">{{ (successMessage()) | translate }}</p>
     }
   </div>
 }
@@ -16,17 +16,17 @@
 <section class="ui-card">
   <div class="ui-card-header">
     <div>
-      <h2>Book for a patient</h2>
-      <p>For example, when a patient calls the clinic.</p>
+      <h2>{{ ('Book for a patient' | translate) }}</h2>
+      <p>{{ ('For example, when a patient calls the clinic.' | translate) }}</p>
     </div>
   </div>
   <div class="ui-card-body">
     @if (!selectedPatient()) {
       <form class="ui-inline-form" (ngSubmit)="searchPatients()">
         <input class="ui-input search-input" name="patient_query" [(ngModel)]="patientQuery"
-          placeholder="Name, email or phone" aria-label="Find a patient" minlength="2" required>
+          [placeholder]="('Name, email or phone' | translate)" [attr.aria-label]="('Find a patient' | translate)" minlength="2" required>
         <button type="submit" class="ui-btn ui-btn-primary" [disabled]="searchingPatients()">
-          {{ searchingPatients() ? 'Searching…' : 'Find patient' }}
+          {{ searchingPatients() ? ('Searching…' | translate) : ('Find patient' | translate) }}
         </button>
       </form>
     } @else {
@@ -36,22 +36,22 @@
           <strong>{{ selectedPatient()!.full_name }}</strong>
           <span class="ui-cell-sub">{{ selectedPatient()!.email }} · {{ selectedPatient()!.phone }}</span>
         </div>
-        <button type="button" class="ui-btn" (click)="resetBooking()">Change patient</button>
+        <button type="button" class="ui-btn" (click)="resetBooking()">{{ ('Change patient' | translate) }}</button>
       </div>
 
       <form (ngSubmit)="bookForPatient()">
         <div class="ui-form-grid">
-          <label class="ui-field">Doctor
+          <label class="ui-field">{{ ('Doctor' | translate) }}
             <select name="book_doctor" [(ngModel)]="bookDoctorId" (ngModelChange)="bookSlotId = null" required>
-              <option [ngValue]="null" disabled>Choose a doctor</option>
+              <option [ngValue]="null" disabled>{{ ('Choose a doctor' | translate) }}</option>
               @for (d of bookDoctors(); track d.doctor_id) {
-                <option [ngValue]="d.doctor_id">{{ d.label }}</option>
+                <option [ngValue]="d.doctor_id">{{ (d.label) | translate }}</option>
               }
             </select>
           </label>
-          <label class="ui-field">Time
+          <label class="ui-field">{{ ('Time' | translate) }}
             <select name="book_slot" [(ngModel)]="bookSlotId" [disabled]="bookDoctorId === null" required>
-              <option [ngValue]="null" disabled>{{ bookDoctorId === null ? 'Choose a doctor first' : 'Choose a time' }}</option>
+              <option [ngValue]="null" disabled>{{ bookDoctorId === null ? ('Choose a doctor first' | translate) : ('Choose a time' | translate) }}</option>
               @for (s of slotsOfBookDoctor(); track s.slot_id) {
                 <option [ngValue]="s.slot_id">
                   {{ s.slot_date | date: 'dd.MM.yyyy' }} {{ s.start_time.slice(0, 5) }}–{{ s.end_time.slice(0, 5) }}
@@ -59,20 +59,20 @@
               }
             </select>
           </label>
-          <label class="ui-field ui-field-wide">Reason for the visit (optional)
+          <label class="ui-field ui-field-wide">{{ ('Reason for the visit (optional)' | translate) }}
             <textarea name="book_reason" [(ngModel)]="bookReason" maxlength="1000" rows="3"></textarea>
           </label>
         </div>
         <div class="ui-form-actions">
           <button type="submit" class="ui-btn ui-btn-primary" [disabled]="bookSlotId === null || booking()">
-            {{ booking() ? 'Booking…' : 'Book appointment' }}
+            {{ booking() ? ('Booking…' | translate) : ('Book appointment' | translate) }}
           </button>
         </div>
       </form>
     }
 
     @if (bookError()) {
-      <p class="ui-alert ui-alert-error form-message">{{ bookError() }}</p>
+      <p class="ui-alert ui-alert-error form-message">{{ (bookError()) | translate }}</p>
     }
     @if (bookSuccess()) {
       <p class="ui-alert ui-alert-success form-message">{{ bookSuccess() }}</p>
@@ -82,7 +82,7 @@
   @if (!selectedPatient() && patientResults().length > 0) {
     <div class="ui-table-scroll">
       <table class="ui-table">
-        <thead><tr><th>Patient</th><th>Phone</th><th>Birth date</th><th></th></tr></thead>
+        <thead><tr><th>{{ ('Patient' | translate) }}</th><th>{{ ('Phone' | translate) }}</th><th>{{ ('Birth date' | translate) }}</th><th></th></tr></thead>
         <tbody>
           @for (p of patientResults(); track p.patient_id) {
             <tr>
@@ -94,7 +94,7 @@
               <td>{{ p.birth_date | date: 'dd.MM.yyyy' }}</td>
               <td>
                 <div class="ui-row-actions">
-                  <button type="button" class="ui-btn ui-btn-soft" (click)="choosePatient(p)">Choose</button>
+                  <button type="button" class="ui-btn ui-btn-soft" (click)="choosePatient(p)">{{ ('Choose' | translate) }}</button>
                 </div>
               </td>
             </tr>
@@ -109,19 +109,19 @@
 <section class="ui-card">
   <div class="ui-card-header">
     <div>
-      <h2>Active appointments</h2>
-      <p>Move an appointment to the same doctor or another doctor of the same specialty.</p>
+      <h2>{{ ('Active appointments' | translate) }}</h2>
+      <p>{{ ('Move an appointment to the same doctor or another doctor of the same specialty.' | translate) }}</p>
     </div>
-    <span class="ui-count">{{ appointments().length }} booked</span>
+    <span class="ui-count">{{ appointments().length }} {{ ('booked' | translate) }}</span>
   </div>
 
   @if (appointments().length === 0) {
-    <p class="ui-empty">No active appointments.</p>
+    <p class="ui-empty">{{ ('No active appointments.' | translate) }}</p>
   } @else {
     <div class="ui-table-scroll">
       <table class="ui-table">
         <thead>
-          <tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Reason</th><th></th></tr>
+          <tr><th>{{ ('Patient' | translate) }}</th><th>{{ ('Doctor' | translate) }}</th><th>{{ ('Date' | translate) }}</th><th>{{ ('Time' | translate) }}</th><th>{{ ('Reason' | translate) }}</th><th></th></tr>
         </thead>
         <tbody>
           @for (a of appointments(); track a.appointment_id) {
@@ -129,7 +129,7 @@
               <td class="ui-cell-strong">{{ a.patient_name }}</td>
               <td>
                 {{ a.doctor_name }}
-                <span class="ui-cell-sub">{{ a.specialty }}</span>
+                <span class="ui-cell-sub">{{ (a.specialty) | translate }}</span>
               </td>
               <td>{{ a.slot_date | date: 'dd.MM.yyyy' }}</td>
               <td>{{ a.start_time.slice(0, 5) }}–{{ a.end_time.slice(0, 5) }}</td>
@@ -138,9 +138,9 @@
                 <div class="ui-row-actions">
                   <button type="button" class="ui-btn ui-btn-soft"
                     [disabled]="reschedulingId() === a.appointment_id"
-                    (click)="startReschedule(a)">Reschedule</button>
+                    (click)="startReschedule(a)">{{ ('Reschedule' | translate) }}</button>
                   <button type="button" class="ui-btn ui-btn-danger"
-                    (click)="cancelAppointment(a.appointment_id)">Cancel</button>
+                    (click)="cancelAppointment(a.appointment_id)">{{ ('Cancel' | translate) }}</button>
                 </div>
               </td>
             </tr>
@@ -149,15 +149,15 @@
                 <td colspan="6">
                   <div class="ui-inline-form">
                     @if (rescheduleLoading()) {
-                      <span class="ui-muted">Loading free times…</span>
+                      <span class="ui-muted">{{ ('Loading free times…' | translate) }}</span>
                     } @else if (rescheduleGroups().length === 0) {
-                      <span class="ui-muted">No free times for {{ a.specialty }} in the next two weeks.</span>
-                      <button type="button" class="ui-btn" (click)="closeReschedule()">Close</button>
+                      <span class="ui-muted">{{ ('No free times for' | translate) }} {{ (a.specialty) | translate }} {{ ('in the next two weeks.' | translate) }}</span>
+                      <button type="button" class="ui-btn" (click)="closeReschedule()">{{ ('Close' | translate) }}</button>
                     } @else {
-                      <label for="new-slot-{{ a.appointment_id }}">New time ({{ a.specialty }}):</label>
+                      <label for="new-slot-{{ a.appointment_id }}">{{ ('New time (' | translate) }}{{ (a.specialty) | translate }}):</label>
                       <select class="ui-input" id="new-slot-{{ a.appointment_id }}"
                         [(ngModel)]="newSlotId" name="new_slot_{{ a.appointment_id }}">
-                        <option [ngValue]="null" disabled>Choose a doctor and time</option>
+                        <option [ngValue]="null" disabled>{{ ('Choose a doctor and time' | translate) }}</option>
                         @for (g of rescheduleGroups(); track g.doctor_id) {
                           <optgroup [label]="g.doctor_name + (g.doctor_id === a.doctor_id ? ' (current doctor)' : '')">
                             @for (s of g.slots; track s.slot_id) {
@@ -171,9 +171,9 @@
                       <button type="button" class="ui-btn ui-btn-primary"
                         [disabled]="newSlotId === null || savingReschedule()"
                         (click)="confirmReschedule(a.appointment_id)">
-                        {{ savingReschedule() ? 'Saving…' : 'Confirm' }}
+                        {{ savingReschedule() ? ('Saving…' | translate) : ('Confirm' | translate) }}
                       </button>
-                      <button type="button" class="ui-btn" (click)="closeReschedule()">Close</button>
+                      <button type="button" class="ui-btn" (click)="closeReschedule()">{{ ('Close' | translate) }}</button>
                     }
                   </div>
                 </td>

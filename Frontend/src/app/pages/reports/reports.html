@@ -1,52 +1,52 @@
 <main class="report-page">
   <header class="report-header">
     <div>
-      <p class="eyebrow">CLINIC MANAGEMENT</p>
-      <h1>Manager Dashboard</h1>
-      <p class="subtitle">Doctor schedule workload starting today.</p>
+      <p class="eyebrow">{{ ('CLINIC MANAGEMENT' | translate) }}</p>
+      <h1>{{ ('Manager Dashboard' | translate) }}</h1>
+      <p class="subtitle">{{ ('Doctor schedule workload starting today.' | translate) }}</p>
     </div>
     <div class="header-actions">
       <button class="download-button" type="button" [disabled]="downloading()" (click)="downloadReport()">
-        {{ downloading() ? 'Preparing Excel…' : 'Download Excel' }}
+        {{ downloading() ? ('Preparing Excel…' | translate) : ('Download Excel' | translate) }}
       </button>
-      <span class="live-badge"><span></span> Schedule data</span>
+      <span class="live-badge"><span></span> {{ ('Schedule data' | translate) }}</span>
     </div>
   </header>
 
   @if (errorMessage()) {
-    <p class="report-error" role="alert">{{ errorMessage() }}</p>
+    <p class="report-error" role="alert">{{ (errorMessage()) | translate }}</p>
   }
 
   @if (loading()) {
-    <div class="report-state">Loading metrics…</div>
+    <div class="report-state">{{ ('Loading metrics…' | translate) }}</div>
   } @else if (!errorMessage()) {
-    <section class="metric-grid" aria-label="Key metrics">
+    <section class="metric-grid" [attr.aria-label]="('Key metrics' | translate)">
       <article class="metric-card">
         <span class="metric-icon blue">◷</span>
-        <p>Booked appointments</p>
+        <p>{{ ('Booked appointments' | translate) }}</p>
         <strong>{{ totalBooked() }}</strong>
-        <small>active bookings</small>
+        <small>{{ ('active bookings' | translate) }}</small>
       </article>
       <article class="metric-card">
         <span class="metric-icon violet">▦</span>
-        <p>Total slots</p>
+        <p>{{ ('Total slots' | translate) }}</p>
         <strong>{{ totalSlots() }}</strong>
-        <small>in doctors’ schedules</small>
+        <small>{{ ('in doctors’ schedules' | translate) }}</small>
       </article>
       <article class="metric-card">
         <span class="metric-icon green">↗</span>
-        <p>Average workload</p>
+        <p>{{ ('Average workload' | translate) }}</p>
         <strong>{{ averageLoad() }}<em>%</em></strong>
-        <small>booked slots as a share of all slots</small>
+        <small>{{ ('booked slots as a share of all slots' | translate) }}</small>
       </article>
       <article class="metric-card">
         <span class="metric-icon orange">★</span>
-        <p>Highest workload</p>
+        <p>{{ ('Highest workload' | translate) }}</p>
         @if (busiestDoctor(); as busiest) {
           <strong class="leader-value">{{ percent(busiest) }}<em>%</em></strong>
           <small class="leader-name">{{ busiest.doctor_name }}</small>
         } @else {
-          <strong>—</strong><small>No data yet</small>
+          <strong>—</strong><small>{{ ('No data yet' | translate) }}</small>
         }
       </article>
     </section>
@@ -54,16 +54,16 @@
     <section class="report-panel">
       <div class="panel-heading">
         <div>
-          <h2>Workload by doctor</h2>
-          <p>Booked slots compared with total schedule capacity</p>
+          <h2>{{ ('Workload by doctor' | translate) }}</h2>
+          <p>{{ ('Booked slots compared with total schedule capacity' | translate) }}</p>
         </div>
-        <span class="doctor-count">{{ rows().length }} doctors</span>
+        <span class="doctor-count">{{ rows().length }} {{ ('doctors' | translate) }}</span>
       </div>
 
       @if (rows().length) {
         <div class="table-scroll">
           <table>
-            <thead><tr><th>Doctor</th><th>Appointments</th><th>Slots</th><th>Workload</th><th>Level</th></tr></thead>
+            <thead><tr><th>{{ ('Doctor' | translate) }}</th><th>{{ ('Appointments' | translate) }}</th><th>{{ ('Slots' | translate) }}</th><th>{{ ('Workload' | translate) }}</th><th>{{ ('Level' | translate) }}</th></tr></thead>
             <tbody>
               @for (r of rows(); track r.doctor_id) {
                 <tr>
@@ -73,16 +73,16 @@
                   <td class="load-cell">
                     <div class="load-line"><span class="load-track"><span [style.width.%]="percent(r)" [class.high-load]="percent(r) >= 80"></span></span><b>{{ percent(r) }}%</b></div>
                   </td>
-                  <td><span class="load-status" [class.status-high]="percent(r) >= 80" [class.status-medium]="percent(r) >= 50 && percent(r) < 80">{{ utilizationLabel(r) }}</span></td>
+                  <td><span class="load-status" [class.status-high]="percent(r) >= 80" [class.status-medium]="percent(r) >= 50 && percent(r) < 80">{{ (utilizationLabel(r)) | translate }}</span></td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
       } @else {
-        <div class="report-state empty-state"><span>▤</span><b>No schedule data available</b><p>Doctor workload will appear here when schedule slots are available.</p></div>
+        <div class="report-state empty-state"><span>▤</span><b>{{ ('No schedule data available' | translate) }}</b><p>{{ ('Doctor workload will appear here when schedule slots are available.' | translate) }}</p></div>
       }
-      <footer class="panel-footnote">Only aggregated data is shown. Patient information is not displayed.</footer>
+      <footer class="panel-footnote">{{ ('Only aggregated data is shown. Patient information is not displayed.' | translate) }}</footer>
     </section>
   }
 </main>

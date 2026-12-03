@@ -1,21 +1,21 @@
 @if (auth.isLoggedIn()) {
   <section class="member-hero">
     <div>
-      <span class="eyebrow">YOUR CLINIC ACCOUNT</span>
-      <h1>Welcome back</h1>
+      <span class="eyebrow">{{ ('YOUR CLINIC ACCOUNT' | translate) }}</span>
+      <h1>{{ ('Welcome back' | translate) }}</h1>
       <p>
-        Signed in as {{ auth.email() }}.
-        Browse doctors or manage your appointments.
+        {{ ('Signed in as' | translate) }} {{ auth.email() }}.
+        {{ 'Browse doctors or manage your appointments.' | translate }}
       </p>
     </div>
 
     <div class="member-actions">
       <a class="primary-button" routerLink="/free-slots">
-        Browse free slots
+        {{ ('Browse free slots' | translate) }}
       </a>
 
       <a class="secondary-button" routerLink="/me">
-        Open profile
+        {{ ('Open profile' | translate) }}
       </a>
     </div>
   </section>
@@ -24,23 +24,22 @@
     <div class="hero-content">
 
       <span class="eyebrow">
-        ONLINE DOCTOR APPOINTMENT SYSTEM
+        {{ ('ONLINE DOCTOR APPOINTMENT SYSTEM' | translate) }}
       </span>
 
-      <h1>Find the right doctor for you</h1>
+      <h1>{{ ('Find the right doctor for you' | translate) }}</h1>
 
       <p>
-        Browse available doctors, check appointment times
-        and book your visit online.
+        {{ ('Browse available doctors, check appointment times and book your visit online.' | translate) }}
       </p>
 
       <div class="hero-actions">
         <a class="primary-button" href="#doctors">
-          Find a doctor
+          {{ ('Find a doctor' | translate) }}
         </a>
 
         <a class="secondary-button" routerLink="/login">
-          Log in
+          {{ ('Log in' | translate) }}
         </a>
       </div>
     </div>
@@ -48,11 +47,10 @@
     <div class="hero-info">
       <div class="info-icon">+</div>
 
-      <h2>Healthcare made easier</h2>
+      <h2>{{ ('Healthcare made easier' | translate) }}</h2>
 
       <p>
-        Choose a doctor and find a convenient time
-        for your appointment.
+        {{ ('Choose a doctor and find a convenient time for your appointment.' | translate) }}
       </p>
     </div>
   </section>
@@ -61,20 +59,20 @@
 <section class="features">
   <div>
     <span class="feature-icon">01</span>
-    <h3>Choose a doctor</h3>
-    <p>Browse the list of available specialists.</p>
+    <h3>{{ ('Choose a doctor' | translate) }}</h3>
+    <p>{{ ('Browse the list of available specialists.' | translate) }}</p>
   </div>
 
   <div>
     <span class="feature-icon">02</span>
-    <h3>Check available times</h3>
-    <p>Find a suitable date and time for your visit.</p>
+    <h3>{{ ('Check available times' | translate) }}</h3>
+    <p>{{ ('Find a suitable date and time for your visit.' | translate) }}</p>
   </div>
 
   <div>
     <span class="feature-icon">03</span>
-    <h3>Book online</h3>
-    <p>Continue to the appointment booking process.</p>
+    <h3>{{ ('Book online' | translate) }}</h3>
+    <p>{{ ('Continue to the appointment booking process.' | translate) }}</p>
   </div>
 </section>
 
@@ -82,53 +80,52 @@
 
   <div class="section-heading">
     <div>
-      <span class="eyebrow">OUR SPECIALISTS</span>
+      <span class="eyebrow">{{ ('OUR SPECIALISTS' | translate) }}</span>
 
-      <h2>Available doctors</h2>
+      <h2>{{ ('Available doctors' | translate) }}</h2>
 
       <p>
-        Explore doctor profiles and choose
-        the right specialist for you.
+        {{ ('Explore doctor profiles and choose the right specialist for you.' | translate) }}
       </p>
     </div>
 
     @if (lastUpdated(); as updated) {
       <span class="updated">
-        Updated at {{ updated | date:'HH:mm:ss' }}
+        {{ ('Updated at' | translate) }} {{ updated | date:'HH:mm:ss' }}
       </span>
     }
   </div>
 
   @if (errorMessage()) {
     <div class="error-message" role="alert">
-      {{ errorMessage() }}
+      {{ (errorMessage()) | translate }}
     </div>
   }
 
-  <div class="doctor-filters" aria-label="Filter doctors">
+  <div class="doctor-filters" [attr.aria-label]="('Filter doctors' | translate)">
 
     <label>
-      <span>Search by doctor name</span>
+      <span>{{ ('Search by doctor name' | translate) }}</span>
 
       <input
         type="search"
-        placeholder="Enter a doctor's name"
+        [placeholder]="('Enter a doctor\'s name' | translate)"
         [value]="searchTerm()"
         (input)="searchTerm.set($any($event.target).value)" />
     </label>
 
     <label>
-      <span>Specialty</span>
+      <span>{{ ('Specialty' | translate) }}</span>
 
       <select
         [value]="selectedSpecialty()"
         (change)="selectedSpecialty.set($any($event.target).value)">
 
-        <option value="">All specialties</option>
+        <option value="">{{ ('All specialties' | translate) }}</option>
 
         @for (specialty of specialties(); track specialty) {
           <option [value]="specialty">
-            {{ specialty }}
+            {{ (specialty) | translate }}
           </option>
         }
 
@@ -136,22 +133,22 @@
     </label>
 
     <span class="results-count">
-      {{ filteredDoctors().length }} doctors
+      {{ filteredDoctors().length }} {{ ('doctors' | translate) }}
     </span>
 
   </div>
 
   @if (doctors().length === 0 && !errorMessage()) {
     <div class="empty-message">
-      <h3>No doctors available</h3>
-      <p>The doctor list is currently empty.</p>
+      <h3>{{ ('No doctors available' | translate) }}</h3>
+      <p>{{ ('The doctor list is currently empty.' | translate) }}</p>
     </div>
   }
 
   @if (doctors().length > 0 && filteredDoctors().length === 0) {
     <div class="empty-message">
-      <h3>No matching doctors</h3>
-      <p>Try another name or specialty.</p>
+      <h3>{{ ('No matching doctors' | translate) }}</h3>
+      <p>{{ ('Try another name or specialty.' | translate) }}</p>
     </div>
   }
 
@@ -176,7 +173,7 @@
           </div>
 
           <span class="availability-badge">
-            Active specialist
+            {{ ('Active specialist' | translate) }}
           </span>
 
         </div>
@@ -194,7 +191,7 @@
         </h3>
 
         <p class="doctor-label">
-          {{ doctor.specialty_name }}
+          {{ (doctor.specialty_name) | translate }}
         </p>
 
         <!-- Week 13 - Gulsezim: Professional experience -->
@@ -202,21 +199,21 @@
         <!-- Week 14 - Rostislav: the experience comes from the database -->
         @if (doctor.experience_years !== null && doctor.experience_years !== undefined) {
           <div class="experience-label">
-            {{ doctor.experience_years }} years of experience
+            {{ doctor.experience_years }} {{ ('years of experience' | translate) }}
           </div>
         }
 
-        <div class="doctor-rating" aria-label="Doctor rating">
+        <div class="doctor-rating" [attr.aria-label]="('Doctor rating' | translate)">
           @if (doctor.average_rating !== null && doctor.average_rating !== undefined) {
             <span>★ {{ doctor.average_rating }} / 5</span>
-            <small>({{ doctor.rating_count }} {{ doctor.rating_count === 1 ? 'review' : 'reviews' }})</small>
+            <small>({{ doctor.rating_count }} {{ doctor.rating_count === 1 ? ('review' | translate) : ('reviews' | translate) }})</small>
           } @else {
-            <span class="rating-empty">No ratings yet</span>
+            <span class="rating-empty">{{ ('No ratings yet' | translate) }}</span>
           }
         </div>
         @if (doctor.latest_reviews?.length) {
           <details class="doctor-reviews">
-            <summary>Read patient reviews</summary>
+            <summary>{{ ('Read patient reviews' | translate) }}</summary>
             @for (review of doctor.latest_reviews; track $index) {
               <p>“{{ review }}”</p>
             }
@@ -225,7 +222,7 @@
 
         <div class="doctor-details">
 
-          <span>Consultation fee</span>
+          <span>{{ ('Consultation fee' | translate) }}</span>
 
           <strong>
             {{ doctor.consultation_fee_kzt }} ₸
@@ -239,7 +236,7 @@
           class="profile-button"
           [routerLink]="['/doctors', doctor.doctor_id]">
 
-          View profile
+          {{ ('View profile' | translate) }}
 
         </a>
 
@@ -250,7 +247,7 @@
           [routerLink]="['/free-slots']"
           [queryParams]="{ doctorId: doctor.doctor_id }">
 
-          View free slots
+          {{ ('View free slots' | translate) }}
 
         </a>
 

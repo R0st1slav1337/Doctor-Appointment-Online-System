@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -14,6 +15,7 @@ interface LoadRow {
 @Component({
   selector: 'app-reports',
   standalone: true,
+  imports: [TranslatePipe],
   templateUrl: './reports.html',
   styleUrl: './reports.css'
 })

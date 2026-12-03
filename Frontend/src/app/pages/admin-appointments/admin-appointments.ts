@@ -1,3 +1,5 @@
+import { TranslationService } from '../../i18n/translation.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -50,11 +52,12 @@ interface PatientShort {
 @Component({
   selector: 'app-admin-appointments',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [TranslatePipe, FormsModule, DatePipe],
   templateUrl: './admin-appointments.html',
   styleUrl: './admin-appointments.css'
 })
 export class AdminAppointments implements OnInit {
+  private readonly translation = inject(TranslationService);
   private http = inject(HttpClient);
 
   appointments = signal<AdminAppointment[]>([]);
@@ -93,7 +96,7 @@ export class AdminAppointments implements OnInit {
   }
 
   cancelAppointment(appointmentId: number) {
-    if (!window.confirm('Cancel this appointment?')) return;
+    if (!window.confirm(this.translation.translate('Cancel this appointment?'))) return;
 
     this.errorMessage.set('');
     this.successMessage.set('');

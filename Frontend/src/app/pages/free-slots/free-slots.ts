@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { DatePipe, SlicePipe } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -32,7 +33,7 @@ interface DoctorGroup {
 @Component({
   selector: 'app-free-slots',
   standalone: true,
-  imports: [DatePipe, SlicePipe, RouterLink, FormsModule],
+  imports: [TranslatePipe, DatePipe, SlicePipe, RouterLink, FormsModule],
   templateUrl: './free-slots.html',
   styleUrl: './free-slots.css'
 })

@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 // Week 12 - Gulsezim
 // Doctor Dashboard: today's patients, appointment results and leave requests.
 
@@ -36,7 +37,7 @@ interface DayResponse {
 @Component({
   selector: 'app-doctor-dashboard',
   standalone: true,
-  imports: [FormsModule],
+  imports: [TranslatePipe, FormsModule],
   templateUrl: './doctor-dashboard.html',
   styleUrl: './doctor-dashboard.css'
 })

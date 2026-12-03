@@ -1,13 +1,13 @@
 <main class="ui-page">
   <header class="ui-page-header">
-    <p class="ui-eyebrow">CLINIC ADMINISTRATION</p>
-    <h1>Admin panel</h1>
+    <p class="ui-eyebrow">{{ ('CLINIC ADMINISTRATION' | translate) }}</p>
+    <h1>{{ ('Admin panel' | translate) }}</h1>
   </header>
 
-  <nav class="admin-tabs" aria-label="Admin panel sections">
+  <nav class="admin-tabs" [attr.aria-label]="('Admin panel sections' | translate)">
     @for (tab of tabs; track tab.path) {
       <a class="admin-tab" [routerLink]="tab.path" routerLinkActive="active"
-         ariaCurrentWhenActive="page">{{ tab.label }}</a>
+         ariaCurrentWhenActive="page">{{ (tab.label) | translate }}</a>
     }
   </nav>
 

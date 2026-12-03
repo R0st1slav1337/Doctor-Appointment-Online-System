@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -62,7 +63,7 @@ const EMPTY_FILTERS: HistoryFilters = {
 @Component({
   selector: 'app-admin-audit',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [TranslatePipe, FormsModule, DatePipe],
   templateUrl: './admin-audit.html',
   styleUrl: './admin-audit.css'
 })

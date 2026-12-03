@@ -4,41 +4,41 @@
 
 <section class="doctor-dashboard">
   <header class="dashboard-header">
-    <h1>Doctor Dashboard</h1>
-    <p>Welcome, {{ doctorName() || 'Doctor' }}!</p>
-    <p>Today: {{ today }}</p>
+    <h1>{{ ('Doctor Dashboard' | translate) }}</h1>
+    <p>{{ ('Welcome,' | translate) }} {{ doctorName() || ('Doctor' | translate) }}!</p>
+    <p>{{ ('Today:' | translate) }} {{ today }}</p>
   </header>
 
   @if (errorMessage()) {
     <div class="alert error" role="alert">
-      {{ errorMessage() }}
+      {{ (errorMessage()) | translate }}
     </div>
   }
 
   @if (successMessage()) {
     <div class="alert success" role="status">
-      {{ successMessage() }}
+      {{ (successMessage()) | translate }}
     </div>
   }
 
   <!-- Week 12 - Gulsezim: today's patient list -->
   <section class="dashboard-card">
-    <h2>Today's Patients</h2>
+    <h2>{{ ('Today\'s Patients' | translate) }}</h2>
 
     @if (appointments().length === 0) {
       <p class="empty-message">
-        No appointments scheduled for today.
+        {{ ('No appointments scheduled for today.' | translate) }}
       </p>
     } @else {
       <div class="table-wrapper">
         <table>
           <thead>
             <tr>
-              <th>Time</th>
-              <th>Patient</th>
-              <th>Reason</th>
-              <th>Status</th>
-              <th>Action</th>
+              <th>{{ ('Time' | translate) }}</th>
+              <th>{{ ('Patient' | translate) }}</th>
+              <th>{{ ('Reason' | translate) }}</th>
+              <th>{{ ('Status' | translate) }}</th>
+              <th>{{ ('Action' | translate) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -46,10 +46,10 @@
               <tr>
                 <td>{{ visit.start_time }}</td>
                 <td>{{ visit.patient_name }}</td>
-                <td>{{ visit.reason || 'Not provided' }}</td>
+                <td>{{ visit.reason || ('Not provided' | translate) }}</td>
                 <td>
                   <span class="status">
-                    {{ visit.status }}
+                    {{ (visit.status) | translate }}
                   </span>
                 </td>
                 <td>
@@ -60,7 +60,7 @@
                         class="btn-completed"
                         [disabled]="busy()"
                         (click)="mark(visit.appointment_id, 'completed')">
-                        Completed
+                        {{ ('Completed' | translate) }}
                       </button>
 
                       <button
@@ -68,11 +68,11 @@
                         class="btn-no-show"
                         [disabled]="busy()"
                         (click)="mark(visit.appointment_id, 'no_show')">
-                        No-show
+                        {{ ('No-show' | translate) }}
                       </button>
                     </div>
                   } @else {
-                    <span>Updated</span>
+                    <span>{{ ('Updated' | translate) }}</span>
                   }
                 </td>
               </tr>
@@ -86,32 +86,32 @@
   <!-- Week 14 - Rostislav: appointments of another day. Tomorrow first, then day by day. -->
   <section class="dashboard-card">
     <div class="day-header">
-      <h2>Appointments by Day</h2>
+      <h2>{{ ('Appointments by Day' | translate) }}</h2>
       <div class="day-controls">
-        <button type="button" class="btn-day" [disabled]="dayLoading()" (click)="shiftDay(-1)">‹ Previous</button>
-        <input type="date" name="dayDate" aria-label="Choose a day"
+        <button type="button" class="btn-day" [disabled]="dayLoading()" (click)="shiftDay(-1)">{{ ('‹ Previous' | translate) }}</button>
+        <input type="date" name="dayDate" [attr.aria-label]="('Choose a day' | translate)"
                [ngModel]="dayDate()" (ngModelChange)="$event && loadDay($event)">
-        <button type="button" class="btn-day" [disabled]="dayLoading()" (click)="shiftDay(1)">Next ›</button>
+        <button type="button" class="btn-day" [disabled]="dayLoading()" (click)="shiftDay(1)">{{ ('Next ›' | translate) }}</button>
         @if (!isTomorrow()) {
-          <button type="button" class="btn-day" [disabled]="dayLoading()" (click)="loadDay()">Tomorrow</button>
+          <button type="button" class="btn-day" [disabled]="dayLoading()" (click)="loadDay()">{{ ('Tomorrow' | translate) }}</button>
         }
       </div>
     </div>
-    <p class="day-title">{{ dayLabel() }}</p>
+    <p class="day-title">{{ (dayLabel()) | translate }}</p>
 
     @if (dayLoading() && dayAppointments().length === 0) {
-      <p class="empty-message">Loading…</p>
+      <p class="empty-message">{{ ('Loading…' | translate) }}</p>
     } @else if (dayAppointments().length === 0) {
-      <p class="empty-message">No appointments on this day.</p>
+      <p class="empty-message">{{ ('No appointments on this day.' | translate) }}</p>
     } @else {
       <div class="table-wrapper">
         <table>
           <thead>
             <tr>
-              <th>Time</th>
-              <th>Patient</th>
-              <th>Reason</th>
-              <th>Status</th>
+              <th>{{ ('Time' | translate) }}</th>
+              <th>{{ ('Patient' | translate) }}</th>
+              <th>{{ ('Reason' | translate) }}</th>
+              <th>{{ ('Status' | translate) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -119,8 +119,8 @@
               <tr>
                 <td>{{ visit.start_time.slice(0, 5) }}–{{ visit.end_time.slice(0, 5) }}</td>
                 <td>{{ visit.patient_name }}</td>
-                <td>{{ visit.reason || 'Not provided' }}</td>
-                <td><span class="status">{{ visit.status }}</span></td>
+                <td>{{ visit.reason || ('Not provided' | translate) }}</td>
+                <td><span class="status">{{ (visit.status) | translate }}</span></td>
               </tr>
             }
           </tbody>
@@ -131,13 +131,13 @@
 
   <!-- Week 12 - Gulsezim: doctor absence request -->
   <section class="dashboard-card">
-    <h2>Request Time Off</h2>
-    <p>Send your vacation or sick leave request to the administrator.</p>
+    <h2>{{ ('Request Time Off' | translate) }}</h2>
+    <p>{{ ('Send your vacation or sick leave request to the administrator.' | translate) }}</p>
 
     <form (ngSubmit)="requestLeave()">
       <div class="form-grid">
         <div class="form-group">
-          <label for="start-date">Start Date</label>
+          <label for="start-date">{{ ('Start Date' | translate) }}</label>
           <input
             id="start-date"
             type="date"
@@ -148,7 +148,7 @@
         </div>
 
         <div class="form-group">
-          <label for="end-date">End Date</label>
+          <label for="end-date">{{ ('End Date' | translate) }}</label>
           <input
             id="end-date"
             type="date"
@@ -159,14 +159,14 @@
         </div>
 
         <div class="form-group">
-          <label for="leave-reason">Reason</label>
+          <label for="leave-reason">{{ ('Reason' | translate) }}</label>
           <select
             id="leave-reason"
             name="reason"
             [(ngModel)]="reason">
-            <option value="vacation">Vacation</option>
-            <option value="sick_leave">Sick Leave</option>
-            <option value="day_off">Day Off</option>
+            <option value="vacation">{{ ('Vacation' | translate) }}</option>
+            <option value="sick_leave">{{ ('Sick Leave' | translate) }}</option>
+            <option value="day_off">{{ ('Day Off' | translate) }}</option>
           </select>
         </div>
       </div>
@@ -175,28 +175,28 @@
         class="btn-submit"
         type="submit"
         [disabled]="busy()">
-        Send Request
+        {{ ('Send Request' | translate) }}
       </button>
     </form>
   </section>
 
   <!-- Week 12 - Gulsezim: leave request history -->
   <section class="dashboard-card">
-    <h2>My Leave Requests</h2>
+    <h2>{{ ('My Leave Requests' | translate) }}</h2>
 
     @if (leaveRequests().length === 0) {
       <p class="empty-message">
-        No leave requests yet.
+        {{ ('No leave requests yet.' | translate) }}
       </p>
     } @else {
       <div class="table-wrapper">
         <table>
           <thead>
             <tr>
-              <th>Start</th>
-              <th>End</th>
-              <th>Reason</th>
-              <th>Approval Status</th>
+              <th>{{ ('Start' | translate) }}</th>
+              <th>{{ ('End' | translate) }}</th>
+              <th>{{ ('Reason' | translate) }}</th>
+              <th>{{ ('Approval Status' | translate) }}</th>
             </tr>
           </thead>
 
@@ -205,10 +205,10 @@
               <tr>
                 <td>{{ leave.start_date }}</td>
                 <td>{{ leave.end_date }}</td>
-                <td>{{ leave.reason }}</td>
+                <td>{{ (leave.reason) | translate }}</td>
                 <td>
                   <span class="status">
-                    {{ leave.status }}
+                    {{ (leave.status) | translate }}
                   </span>
                 </td>
               </tr>
