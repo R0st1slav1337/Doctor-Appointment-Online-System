@@ -7,6 +7,7 @@ import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { errorText } from '../../services/http-errors';
+import { TranslationService } from '../../i18n/translation.service';
 
 const API = environment.apiUrl;
 
@@ -44,6 +45,7 @@ interface DayResponse {
 })
 export class DoctorDashboard implements OnInit {
   private http = inject(HttpClient);
+  private translation = inject(TranslationService);
 
   doctorName = signal('');
   appointments = signal<Visit[]>([]);
@@ -156,20 +158,25 @@ export class DoctorDashboard implements OnInit {
     return !!this.serverToday() && this.dayDate() === this.addDays(this.serverToday(), 1);
   }
 
-  // "Tomorrow, Monday 30 November"
+  // "Tomorrow, Monday 30 November" in the chosen language (Week 14 - Rostislav)
   dayLabel(): string {
     const day = this.dayDate();
     const today = this.serverToday();
     if (!day) {
       return '';
     }
-    const name = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
-      weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'
-    });
-    if (day === today) return `Today, ${name}`;
-    if (day === this.addDays(today, 1)) return `Tomorrow, ${name}`;
-    if (day === this.addDays(today, -1)) return `Yesterday, ${name}`;
-    return name;
+    const name = this.translation.formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' });
+    const word = day === today ? 'Today'
+      : day === this.addDays(today, 1) ? 'Tomorrow'
+      : day === this.addDays(today, -1) ? 'Yesterday'
+      : '';
+    return word ? `${this.translation.translate(word)}, ${name}` : name;
+  }
+
+  // Week 14 - Rostislav: a booked visit that has already ended can be marked on any day,
+  // not only today (before, yesterday's visits stayed "booked" for ever). The server checks it again.
+  canMark(visit: Visit): boolean {
+    return visit.status === 'booked' && new Date(`${visit.slot_date}T${visit.end_time}`) <= new Date();
   }
 
   // dates are YYYY-MM-DD strings; UTC is used only to count days, so the time zone never shifts the date

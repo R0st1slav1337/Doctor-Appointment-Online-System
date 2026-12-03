@@ -89,13 +89,17 @@ BEGIN
 END $$;
 
 -- Cancel an appointment (only the owner patient can cancel a booked one).
+-- Week 14 - Rostislav: only a FUTURE booked appointment can be cancelled (or moved: reschedule_appointment
+-- calls this function). A visit that has already started stays for the doctor to mark completed or no-show.
 CREATE OR REPLACE FUNCTION cancel_appointment(p_appointment_id integer, p_patient_id integer)
 RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
-    UPDATE appointments SET status = 'cancelled'
-    WHERE appointment_id = p_appointment_id AND patient_id = p_patient_id AND status = 'booked';
+    UPDATE appointments a SET status = 'cancelled'
+    FROM time_slots t
+    WHERE a.appointment_id = p_appointment_id AND a.patient_id = p_patient_id AND a.status = 'booked'
+      AND t.slot_id = a.slot_id AND t.slot_date + t.start_time > clinic_now();
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Booked appointment % of patient % not found', p_appointment_id, p_patient_id
+        RAISE EXCEPTION 'Future booked appointment % of patient % not found', p_appointment_id, p_patient_id
               USING ERRCODE = 'P0002';
     END IF;
 END $$;

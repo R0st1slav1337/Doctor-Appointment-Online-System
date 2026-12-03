@@ -478,4 +478,8 @@ export const KK: Record<string, string> = {
   "Go to the doctors list": "Дәрігерлер тізіміне өту",
   "Find a free slot": "Бос уақыт табу",
   "Server is waking up, please wait...": "Сервер іске қосылуда, күте тұрыңыз...",
+
+  // Week 14 - Rostislav: day titles on the doctor dashboard and leave reasons
+  "Today": "Бүгін",
+  "Yesterday": "Кеше",
 };

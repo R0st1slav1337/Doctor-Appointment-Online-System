@@ -97,7 +97,7 @@
         }
       </div>
     </div>
-    <p class="day-title">{{ (dayLabel()) | translate }}</p>
+    <p class="day-title">{{ dayLabel() }}</p>
 
     @if (dayLoading() && dayAppointments().length === 0) {
       <p class="empty-message">{{ ('Loading…' | translate) }}</p>
@@ -112,6 +112,7 @@
               <th>{{ ('Patient' | translate) }}</th>
               <th>{{ ('Reason' | translate) }}</th>
               <th>{{ ('Status' | translate) }}</th>
+              <th>{{ ('Action' | translate) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -121,6 +122,19 @@
                 <td>{{ visit.patient_name }}</td>
                 <td>{{ visit.reason || ('Not provided' | translate) }}</td>
                 <td><span class="status">{{ (visit.status) | translate }}</span></td>
+                <!-- Week 14 - Rostislav: a finished visit of any day can be marked -->
+                <td>
+                  @if (canMark(visit)) {
+                    <div class="action-buttons">
+                      <button type="button" class="btn-completed" [disabled]="busy()"
+                        (click)="mark(visit.appointment_id, 'completed')">{{ ('Completed' | translate) }}</button>
+                      <button type="button" class="btn-no-show" [disabled]="busy()"
+                        (click)="mark(visit.appointment_id, 'no_show')">{{ ('No-show' | translate) }}</button>
+                    </div>
+                  } @else {
+                    —
+                  }
+                </td>
               </tr>
             }
           </tbody>

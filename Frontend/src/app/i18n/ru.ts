@@ -478,4 +478,8 @@ export const RU: Record<string, string> = {
   "Go to the doctors list": "К списку врачей",
   "Find a free slot": "Найти свободное время",
   "Server is waking up, please wait...": "Сервер запускается, подождите...",
+
+  // Week 14 - Rostislav: day titles on the doctor dashboard and leave reasons
+  "Today": "Сегодня",
+  "Yesterday": "Вчера",
 };

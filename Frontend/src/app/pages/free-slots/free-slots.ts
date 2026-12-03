@@ -1,3 +1,4 @@
+import { TranslationService } from '../../i18n/translation.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { DatePipe, SlicePipe } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
@@ -42,6 +43,7 @@ export class FreeSlots implements OnInit, OnDestroy {
   private doctorService = inject(DoctorService);
   private route = inject(ActivatedRoute);
   auth = inject(AuthService);
+  translation = inject(TranslationService);   // Week 14 - Rostislav: dates in the chosen language
   private refreshSubscription?: Subscription;
 
   freeSlots = signal<FreeSlot[]>([]);
