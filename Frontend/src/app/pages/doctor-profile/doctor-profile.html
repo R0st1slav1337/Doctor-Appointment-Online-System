@@ -46,8 +46,9 @@
           {{ d.specialty_name }}
         </span>
 
-        @if (profile(); as info) {
-          <p>{{ info.experience }} years of experience</p>
+        <!-- Week 14 - Rostislav: every field comes from the database and may be empty -->
+        @if (profile()?.experience != null) {
+          <p>{{ profile()!.experience }} years of experience</p>
         }
 
       </div>
@@ -60,59 +61,54 @@
 
         @if (profile(); as info) {
 
-          <section class="information-card">
+          @if (info.biography) {
+            <section class="information-card">
+              <h2>About the doctor</h2>
+              <p>{{ info.biography }}</p>
+            </section>
+          }
 
-            <h2>About the doctor</h2>
+          @if (info.experience != null || info.education || info.languages.length > 0) {
+            <section class="information-card">
 
-            <p>{{ info.biography }}</p>
+              <h2>Professional information</h2>
 
-          </section>
-
-          <section class="information-card">
-
-            <h2>Professional information</h2>
-
-            <div class="information-row">
-              <div class="information-icon">EX</div>
-
-              <div>
-                <h3>Work experience</h3>
-                <p>{{ info.experience }} years</p>
-              </div>
-            </div>
-
-            <div class="information-row">
-              <div class="information-icon">ED</div>
-
-              <div>
-                <h3>Education</h3>
-                <p>{{ info.education }}</p>
-              </div>
-            </div>
-
-            <div class="information-row">
-              <div class="information-icon">EN</div>
-
-              <div>
-                <h3>Languages</h3>
-
-                <div class="language-list">
-                  @for (
-                    language of info.languages.split(',');
-                    track language
-                  ) {
-                    <span>{{ language.trim() }}</span>
-                  }
+              @if (info.experience != null) {
+                <div class="information-row">
+                  <div class="information-icon">EX</div>
+                  <div>
+                    <h3>Work experience</h3>
+                    <p>{{ info.experience }} years</p>
+                  </div>
                 </div>
+              }
 
-              </div>
-            </div>
+              @if (info.education) {
+                <div class="information-row">
+                  <div class="information-icon">ED</div>
+                  <div>
+                    <h3>Education</h3>
+                    <p>{{ info.education }}</p>
+                  </div>
+                </div>
+              }
 
-            <p class="demo-note">
-              Demonstration professional information.
-            </p>
+              @if (info.languages.length > 0) {
+                <div class="information-row">
+                  <div class="information-icon">EN</div>
+                  <div>
+                    <h3>Languages</h3>
+                    <div class="language-list">
+                      @for (language of info.languages; track language) {
+                        <span>{{ language }}</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
 
-          </section>
+            </section>
+          }
 
         } @else {
 

@@ -1,10 +1,9 @@
-
 # Week 12 - Gulsezim
 # Doctor Dashboard and Absence Management.
 # Doctors see today's patients and update appointment results.
 # Doctors request time off; administrators approve or reject it.
 
-from datetime import date
+from datetime import date, timedelta
 
 from django.db import connection, transaction, IntegrityError
 from django.utils import timezone
@@ -81,6 +80,43 @@ def doctor_today(request):
         'appointments': appointments
     })
 
+# Week 14 - Rostislav: the doctor's appointments on one day, by default TOMORROW
+# (the "Today's patients" block shows only today). The page moves day by day with ?date=YYYY-MM-DD.
+# Cancelled appointments are not shown. Only the logged-in doctor's own appointments.
+@api_view(['GET'])
+@role_required('doctor')
+def doctor_day(request):
+    doctor = get_current_doctor(request)
+    if doctor is None:
+        return Response({'detail': 'Active doctor profile not found.'}, status=404)
+
+    raw_date = request.query_params.get('date')
+    day = None
+    if raw_date:
+        day = parse_leave_date(raw_date)   # the same YYYY-MM-DD check as for leave dates
+        if day is None:
+            return Response({'detail': 'The date must be in the format YYYY-MM-DD.'}, status=400)
+
+    with connection.cursor() as cursor:
+        cursor.execute('SELECT clinic_today()')
+        today = cursor.fetchone()[0]
+        if day is None:
+            day = today + timedelta(days=1)
+
+        cursor.execute("""
+            SELECT a.appointment_id, p.full_name AS patient_name, a.reason, a.status,
+                   t.slot_date, t.start_time, t.end_time
+            FROM appointments a
+            JOIN patients p   ON p.patient_id = a.patient_id
+            JOIN time_slots t ON t.slot_id = a.slot_id
+            WHERE t.doctor_id = %s
+              AND t.slot_date = %s
+              AND a.status IN ('booked', 'completed', 'no_show')
+            ORDER BY t.start_time, a.appointment_id
+        """, [doctor.doctor_id, day])
+        appointments = fetch_rows(cursor)
+
+    return Response({'date': day, 'today': today, 'appointments': appointments})
 
 # Week 12 - Gulsezim
 # Mark an appointment as completed or no-show.

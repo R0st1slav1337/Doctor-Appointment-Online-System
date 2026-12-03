@@ -174,14 +174,6 @@
   border-radius: 8px;
   font-size: 13px;
 }
-
-.information-card .demo-note {
-  color: #61748a;
-  font-size: 11px;
-  font-style: italic;
-  margin-bottom: 0;
-}
-
 .booking-card {
   border-top: 4px solid #1976c9;
 }

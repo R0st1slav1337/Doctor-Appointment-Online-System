@@ -8,7 +8,7 @@ Python 3.12+, Node.js 20+, Angular CLI (`npm install -g @angular/cli`), PostgreS
 ## 1. Database
 1. Create an empty database `clinic` (DataGrip or `psql -U postgres -c "CREATE DATABASE clinic"`).
 2. Run in `clinic`, strictly in this order (each file as a whole script):
-   `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql`, `database/04_seed.sql`, then `database/05_doctor_reviews.sql`.
+   `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql`, `database/04_seed.sql`, then `database/05_doctor_reviews.sql` and `database/05_week13_notifications.sql`, then `database/06_week14_schedule.sql` and `database/07_week14_doctor_profiles.sql`.
    `03_roles.sql` creates the limited role `clinic_app` that the app runs as (see "Backend"). Run it after `02`.
 3. Check: run `database/99_tests.sql`. It must end with `failed = 0`. Test data is rolled back.
 4. The database changed after a `git pull`? Recreate it: run `database/00_reset.sql` (deletes everything), then steps 2-3 again.
@@ -20,7 +20,8 @@ What the database does by itself:
 - **Doctor deactivation:** doctors are never deleted, `is_active` is set to false. A trigger then cancels the doctor's
   future booked appointments and moves each patient to another active doctor of the same specialty (earliest slot, not
   earlier than the original one). If there is no such slot, the old booking stays cancelled. Past and completed
-  appointments are kept. Booking an inactive doctor is rejected. Patients are not notified yet.
+  appointments are kept. Booking an inactive doctor is rejected. The patient gets a notification on the site
+  (bell in the menu) and can approve the new time, decline it or choose another time.
 - **Phone:** stored as `+` and digits (E.164); the country is chosen from `phone_countries` and the length is checked per country.
 - **Doctor reviews:** after a doctor marks an appointment completed, its patient can leave one 1–5 star rating and a written review. The home page displays the average and recent comments. On an existing database, run `database/05_doctor_reviews.sql` once.
 - **Passwords:** never stored in the clinic tables. The only copy is a salted Argon2id hash in the Django login account
@@ -154,6 +155,21 @@ check that `99_tests.sql` gives `failed = 0`.
   editing the doctor profile, reactivating doctors, login block for deactivated doctors - Rostislav
 - Change history of appointments (`appointment_audit`, admin page "History"), security settings for the real
   server (`check --deploy` clean), test that every endpoint is in the access lists, section "Security" below - Amina
+
+## Week 14: who did what
+- Admin panel split into tabs (`pages/admin-layout`): Appointments, Patients, Doctors, Leave requests, History - Rostislav
+- History search: patient name, email or phone, doctor, appointment number, specialty, type of change, visit dates
+  (`GET /api/admin/audit/`) - Rostislav
+- Patients tab: list and search, the administrator edits name, email, phone and date of birth
+  (`/api/admin/patients/<id>/`); a new email also becomes the patient's login - Rostislav
+- Patient edits the reason for the visit of an own future appointment (`/api/me/appointments/reason/`),
+  shown in the History as "Reason edited" - Rostislav
+- Doctor dashboard: "Appointments by Day" block, tomorrow first, previous/next day (`/api/doctor/day/`) - Rostislav
+- Doctor's weekly schedule on the Doctors tab (`/api/admin/doctors/<id>/schedule/`): working days, hours and lunch;
+  free times from tomorrow are made again, booked appointments outside the new hours are listed for the admin
+  (`database/06_week14_schedule.sql`) - Rostislav
+- Doctor's professional information (experience, education, languages, biography) moved from the frontend
+  to the database (`database/07_week14_doctor_profiles.sql`); the administrator edits it on the Doctors tab - Rostislav
 
 ## Security (how it works)
 Every request to the API goes through the same checks, from the browser down to the database:

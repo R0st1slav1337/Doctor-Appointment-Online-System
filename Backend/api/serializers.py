@@ -7,4 +7,5 @@ class DoctorSerializer(serializers.ModelSerializer):
     class Meta:
         model = Doctors
         fields = ('doctor_id', 'specialty', 'specialty_name', 'full_name', 'email',
-                  'room_number', 'consultation_fee_kzt', 'is_active')
+                  'room_number', 'consultation_fee_kzt', 'is_active',
+                  'experience_years', 'education', 'languages', 'biography')

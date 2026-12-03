@@ -1,0 +1,118 @@
+<!-- Week 14 - Rostislav: Patients page of the admin panel: find a patient and edit his data -->
+
+<!-- messages stay visible while the page is scrolled -->
+@if (errorMessage() || successMessage()) {
+  <div class="ui-sticky-alerts">
+    @if (errorMessage()) {
+      <p class="ui-alert ui-alert-error" role="alert">{{ errorMessage() }}</p>
+    }
+    @if (successMessage()) {
+      <p class="ui-alert ui-alert-success" role="status">{{ successMessage() }}</p>
+    }
+  </div>
+}
+
+<section class="ui-card">
+  <div class="ui-card-header">
+    <div>
+      <h2>{{ shownQuery() ? 'Search: "' + shownQuery() + '"' : 'Patients' }}</h2>
+      <p>{{ shownQuery() ? 'Up to 50 patients found by name, email or phone.' : 'The first 50 patients by name. Use the search to find others.' }}</p>
+    </div>
+    <span class="ui-count">{{ patients().length }}</span>
+  </div>
+
+  <div class="ui-card-body">
+    <form class="ui-inline-form" (ngSubmit)="load()">
+      <input class="ui-input search-input" name="query" [(ngModel)]="query" maxlength="100"
+             placeholder="Name, email or phone" aria-label="Find a patient">
+      <button class="ui-btn ui-btn-primary" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Searching…' : 'Search' }}
+      </button>
+      @if (shownQuery()) {
+        <button class="ui-btn ui-btn-soft" type="button" (click)="showAll()">Show all</button>
+      }
+    </form>
+  </div>
+
+  @if (loading() && patients().length === 0) {
+    <p class="ui-empty">Loading…</p>
+  } @else if (patients().length === 0) {
+    <p class="ui-empty">{{ shownQuery() ? 'No patients found.' : 'No patients yet.' }}</p>
+  } @else {
+    <div class="ui-table-scroll">
+      <table class="ui-table">
+        <thead>
+          <tr><th>ID</th><th>Patient</th><th>Phone</th><th>Birth date</th><th>Active appointments</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (p of patients(); track p.patient_id) {
+            <tr>
+              <td>{{ p.patient_id }}</td>
+              <td>
+                <span class="ui-cell-strong">{{ p.full_name }}</span>
+                <span class="ui-cell-sub">{{ p.email }}</span>
+              </td>
+              <td>{{ phones.flag(p.phone_country) }} {{ phoneText(p) }}</td>
+              <td>{{ p.birth_date | date: 'dd.MM.yyyy' }}</td>
+              <td>{{ p.active_appointments }}</td>
+              <td>
+                <div class="ui-row-actions">
+                  <button type="button" class="ui-btn ui-btn-soft" [disabled]="editingId() === p.patient_id"
+                    (click)="startEdit(p)">Edit</button>
+                </div>
+              </td>
+            </tr>
+
+            @if (editingId() === p.patient_id) {
+              <tr class="ui-inline-row">
+                <td colspan="6">
+                  <form (ngSubmit)="save(p)">
+                    <p class="edit-title">Edit patient #{{ p.patient_id }}
+                      <span class="ui-hint">the email is also the patient's login</span>
+                    </p>
+                    <div class="ui-form-grid">
+                      <label class="ui-field">Full name
+                        <input name="edit_full_name" [(ngModel)]="editFullName" maxlength="120" required>
+                      </label>
+                      <label class="ui-field">Email
+                        <input type="email" name="edit_email" [(ngModel)]="editEmail" maxlength="150" required>
+                      </label>
+                      <label class="ui-field">Date of birth
+                        <input type="date" name="edit_birth_date" [(ngModel)]="editBirthDate" required>
+                      </label>
+                      <label class="ui-field">Phone country
+                        <select name="edit_country" [(ngModel)]="editCountry">
+                          @for (c of countries(); track c.country_code) {
+                            <option [value]="c.country_code">{{ phones.flag(c.country_code) }} {{ c.name }} +{{ c.dial_code }}</option>
+                          }
+                        </select>
+                      </label>
+                      <label class="ui-field">Phone without the country code
+                        <input type="tel" inputmode="numeric" name="edit_phone" [(ngModel)]="editPhone" required>
+                        @if (country(editCountry); as c) {
+                          <span class="ui-hint">
+                            {{ phones.digits(editPhone).length }} / {{ phones.lengthText(c) }} digits
+                            @if (editPhone) { · {{ phones.format(c, editPhone) }} }
+                          </span>
+                        }
+                      </label>
+                    </div>
+                    @if (editError()) {
+                      <p class="ui-alert ui-alert-error form-message">{{ editError() }}</p>
+                    }
+                    <div class="ui-form-actions">
+                      <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving()">
+                        {{ saving() ? 'Saving…' : 'Save changes' }}
+                      </button>
+                      <button type="button" class="ui-btn" (click)="cancelEdit()">Cancel</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

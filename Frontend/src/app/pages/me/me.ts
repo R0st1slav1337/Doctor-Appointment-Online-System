@@ -78,6 +78,11 @@ export class Me implements OnInit {
   rescheduleLoading = signal(false);
   savingReschedule = signal(false);
   newSlotId: number | null = null;
+  // Week 14 - Rostislav: edit the reason for the visit (only own future booked appointment)
+  editingReasonId = signal<number | null>(null);
+  editReasonText = '';
+  savingReason = signal(false);
+  
   countries = signal<PhoneCountry[]>([]);
 
   // edit phone
@@ -195,12 +200,51 @@ export class Me implements OnInit {
     });
   }
 
+  // Week 14 - Rostislav: the reason can be changed while the appointment is booked and in the future.
+  // The server checks it again.
+  canEditReason(a: Appointment): boolean {
+    return a.status === 'booked' && new Date(`${a.slot_date}T${a.start_time}`) > new Date();
+  }
+
+  startEditReason(a: Appointment) {
+    this.appointmentNotice.set('');
+    this.appointmentError.set('');
+    this.closeReschedule();
+    this.editReasonText = a.reason ?? '';
+    this.editingReasonId.set(a.appointment_id);
+  }
+
+  closeEditReason() {
+    this.editingReasonId.set(null);
+    this.editReasonText = '';
+  }
+
+  saveReason(appointmentId: number) {
+    this.savingReason.set(true);
+    this.http.post<{ detail: string }>(`${API}/me/appointments/reason/`, {
+      appointment_id: appointmentId,
+      reason: this.editReasonText
+    }).subscribe({
+      next: (res) => {
+        this.savingReason.set(false);
+        this.closeEditReason();
+        this.appointmentNotice.set(res.detail);
+        this.loadAppointments();
+      },
+      error: (err) => {
+        this.savingReason.set(false);
+        this.appointmentError.set(err.error?.detail ?? 'Could not save the reason. Please try again.');
+      }
+    });
+  }
+
   /** Only a booked appointment in the future can be moved. */
   canReschedule(a: Appointment): boolean {
     return (a.status === 'booked' || (a.status === 'pending' && a.rebooking_status === 'pending')) && new Date(`${a.slot_date}T${a.start_time}`) > new Date();
   }
 
   startReschedule(a: Appointment) {
+    this.closeEditReason();
     this.appointmentNotice.set('');
     this.appointmentError.set('');
     this.newSlotId = null;

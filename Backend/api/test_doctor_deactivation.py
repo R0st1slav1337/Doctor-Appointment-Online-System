@@ -118,7 +118,9 @@ class DoctorEditAPITests(DoctorDeactivationAPITests.__base__):
         specialty = MagicMock(specialty_id=1)
         specialty.name = 'Therapist'
         specialties.return_value.first.return_value = specialty
-        doctor = MagicMock(doctor_id=7, email='doc7@test.local', is_active=True)
+        # Week 14 - Rostislav: the answer also has the profile fields; a MagicMock attribute is not JSON
+        doctor = MagicMock(doctor_id=7, email='doc7@test.local', is_active=True,
+                           experience_years=None, education=None, languages=None, biography=None)
         select_for_update.return_value.filter.return_value.first.return_value = doctor
 
         response = self.client_for('admin').patch(EDIT_URL, VALID_EDIT, format='json')

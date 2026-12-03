@@ -1,16 +1,18 @@
 /* Week 13 - Amina: change history page. The layout uses the shared ui- classes from styles.css. */
-.ui-inline-form {
-  margin-bottom: 16px;
-}
-
-.ui-inline-form .ui-input {
-  max-width: 220px;
-}
-
 .ui-cell-sub {
   display: block;
 }
 
 .direct {
   color: #a16b19;
+}
+
+/* Week 14 - Rostislav: the short text above the card (the page header comes from the admin layout) */
+.page-intro {
+  margin: 0 0 18px;
+}
+
+/* Week 14 - Rostislav: search form above the table */
+.search-form {
+  margin-bottom: 20px;
 }

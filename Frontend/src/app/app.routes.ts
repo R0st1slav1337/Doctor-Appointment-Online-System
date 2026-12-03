@@ -1,63 +1,82 @@
 import { Routes } from '@angular/router';
 import { Home } from './pages/home/home';
-import { FreeSlots } from './pages/free-slots/free-slots';
-import { Login } from './pages/login/login';
-import { Register } from './pages/register/register';
-import { Me } from './pages/me/me';
 import { roleGuard } from './services/AuthService';
-import { AdminDoctors } from './pages/admin-doctors/admin-doctors';
-import { Reports } from './pages/reports/reports';
-import { AdminAudit } from './pages/admin-audit/admin-audit';
 
-// Week 12 - Gulsezim
-// Doctor Dashboard: only doctors can access their personal page.
-import { DoctorDashboard } from './pages/doctor-dashboard/doctor-dashboard';
-
-// Week 13 - Gulsezim
-// Public doctor profile.
-import { DoctorProfile } from './pages/doctor-profile/doctor-profile';
+// Week 14 - Rostislav: lazy loading. Only the home page is in the first download (main bundle);
+// every other page is downloaded the first time somebody opens it (loadComponent).
+// A visitor never downloads the admin panel or the doctor dashboard, and the first page opens faster.
 
 export const routes: Routes = [
   { path: '', component: Home, pathMatch: 'full' },
 
-  { path: 'free-slots', component: FreeSlots, title: 'Free Slots' },
+  {
+    path: 'free-slots',
+    loadComponent: () => import('./pages/free-slots/free-slots').then(m => m.FreeSlots),
+    title: 'Free Slots'
+  },
 
   // Week 13 - Gulsezim
   // Patients and visitors can view doctor information.
   {
     path: 'doctors/:id',
-    component: DoctorProfile,
+    loadComponent: () => import('./pages/doctor-profile/doctor-profile').then(m => m.DoctorProfile),
     title: 'Doctor Profile'
   },
 
-  { path: 'login', component: Login, title: 'Log in' },
+  { path: 'login', loadComponent: () => import('./pages/login/login').then(m => m.Login), title: 'Log in' },
 
-  { path: 'register', component: Register, title: 'Register' },
+  {
+    path: 'register',
+    loadComponent: () => import('./pages/register/register').then(m => m.Register),
+    title: 'Register'
+  },
 
   {
     path: 'me',
-    component: Me,
+    loadComponent: () => import('./pages/me/me').then(m => m.Me),
     title: 'My Account',
     canActivate: [roleGuard('patient', 'doctor', 'admin', 'manager')]
   },
 
+  // Week 14 - Rostislav: admin panel. roleGuard on the parent protects every tab.
   {
-    path: 'admin/doctors',
-    component: AdminDoctors,
-    title: 'Manage Doctors',
-    canActivate: [roleGuard('admin')]
-  },
-  // Week 13 - Amina: change history of appointments (audit log)
-  {
-    path: 'admin/audit',
-    component: AdminAudit,
-    title: 'Change history',
-    canActivate: [roleGuard('admin')]
+    path: 'admin',
+    loadComponent: () => import('./pages/admin-layout/admin-layout').then(m => m.AdminLayout),
+    canActivate: [roleGuard('admin')],
+    children: [
+      { path: '', redirectTo: 'appointments', pathMatch: 'full' },
+      {
+        path: 'appointments',
+        loadComponent: () => import('./pages/admin-appointments/admin-appointments').then(m => m.AdminAppointments),
+        title: 'Admin - Appointments'
+      },
+      {
+        path: 'patients',
+        loadComponent: () => import('./pages/admin-patients/admin-patients').then(m => m.AdminPatients),
+        title: 'Admin - Patients'
+      },
+      {
+        path: 'doctors',
+        loadComponent: () => import('./pages/admin-doctors/admin-doctors').then(m => m.AdminDoctors),
+        title: 'Admin - Doctors'
+      },
+      {
+        path: 'leave',
+        loadComponent: () => import('./pages/admin-leave/admin-leave').then(m => m.AdminLeave),
+        title: 'Admin - Leave requests'
+      },
+      // Week 13 - Amina: change history of appointments (audit log)
+      {
+        path: 'audit',
+        loadComponent: () => import('./pages/admin-audit/admin-audit').then(m => m.AdminAudit),
+        title: 'Admin - History'
+      }
+    ]
   },
 
   {
     path: 'reports',
-    component: Reports,
+    loadComponent: () => import('./pages/reports/reports').then(m => m.Reports),
     title: 'Reports',
     canActivate: [roleGuard('admin', 'manager')]
   },
@@ -66,7 +85,7 @@ export const routes: Routes = [
   // Doctor can view today's patients and manage leave requests.
   {
     path: 'doctor/dashboard',
-    component: DoctorDashboard,
+    loadComponent: () => import('./pages/doctor-dashboard/doctor-dashboard').then(m => m.DoctorDashboard),
     title: 'Doctor Dashboard',
     canActivate: [roleGuard('doctor')]
   },

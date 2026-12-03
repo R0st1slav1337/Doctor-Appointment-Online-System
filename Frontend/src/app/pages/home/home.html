@@ -199,12 +199,11 @@
 
         <!-- Week 13 - Gulsezim: Professional experience -->
 
-        @if (getDoctorProfile(doctor.full_name); as profile) {
-
+        <!-- Week 14 - Rostislav: the experience comes from the database -->
+        @if (doctor.experience_years !== null && doctor.experience_years !== undefined) {
           <div class="experience-label">
-            {{ profile.experience }} years of experience
+            {{ doctor.experience_years }} years of experience
           </div>
-
         }
 
         <div class="doctor-rating" aria-label="Doctor rating">

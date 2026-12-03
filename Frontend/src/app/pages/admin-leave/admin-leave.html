@@ -1,0 +1,68 @@
+<!-- Week 12 - Gulsezim: doctor leave requests.
+     Week 14 - Rostislav: moved to its own page of the admin panel. -->
+
+@if (errorMessage() || successMessage()) {
+  <div class="ui-sticky-alerts">
+    @if (errorMessage()) {
+      <p class="ui-alert ui-alert-error" role="alert">{{ errorMessage() }}</p>
+    }
+    @if (successMessage()) {
+      <p class="ui-alert ui-alert-success" role="status">{{ successMessage() }}</p>
+    }
+  </div>
+}
+
+<!-- Admin can approve or reject doctor vacation and sick leave requests. -->
+<section class="ui-card">
+  <div class="ui-card-header">
+    <div>
+      <h2>Doctor leave requests</h2>
+      <p>Review vacation, sick leave and day-off requests from doctors.</p>
+    </div>
+    <span class="ui-count">{{ leaveRequests().length }} requests</span>
+  </div>
+
+  @if (leaveLoading()) {
+    <p class="ui-empty">Loading leave requests…</p>
+  } @else if (leaveRequests().length === 0) {
+    <p class="ui-empty">No leave requests yet.</p>
+  } @else {
+    <div class="ui-table-scroll">
+      <table class="ui-table">
+        <thead>
+          <tr><th>Doctor</th><th>Start date</th><th>End date</th><th>Reason</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (leave of leaveRequests(); track leave.request_id) {
+            <tr>
+              <td class="ui-cell-strong">{{ leave.doctor_name }}</td>
+              <td>{{ leave.start_date | date: 'dd.MM.yyyy' }}</td>
+              <td>{{ leave.end_date | date: 'dd.MM.yyyy' }}</td>
+              <td class="capitalize">{{ humanize(leave.reason) }}</td>
+              <td>
+                <span class="ui-badge"
+                  [class.ui-badge-orange]="leave.status === 'pending'"
+                  [class.ui-badge-green]="leave.status === 'approved'"
+                  [class.ui-badge-red]="leave.status === 'rejected'">
+                  {{ leave.status }}
+                </span>
+              </td>
+              <td>
+                <div class="ui-row-actions">
+                  @if (leave.status === 'pending') {
+                    <button type="button" class="ui-btn ui-btn-success" [disabled]="reviewingLeaveId() !== null"
+                      (click)="reviewLeave(leave.request_id, 'approved')">Approve</button>
+                    <button type="button" class="ui-btn ui-btn-danger" [disabled]="reviewingLeaveId() !== null"
+                      (click)="reviewLeave(leave.request_id, 'rejected')">Reject</button>
+                  } @else {
+                    <span class="ui-hint">Reviewed</span>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

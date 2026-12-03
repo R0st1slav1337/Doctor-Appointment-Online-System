@@ -1,0 +1,15 @@
+<main class="ui-page">
+  <header class="ui-page-header">
+    <p class="ui-eyebrow">CLINIC ADMINISTRATION</p>
+    <h1>Admin panel</h1>
+  </header>
+
+  <nav class="admin-tabs" aria-label="Admin panel sections">
+    @for (tab of tabs; track tab.path) {
+      <a class="admin-tab" [routerLink]="tab.path" routerLinkActive="active"
+         ariaCurrentWhenActive="page">{{ tab.label }}</a>
+    }
+  </nav>
+
+  <router-outlet />
+</main>

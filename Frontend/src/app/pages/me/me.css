@@ -64,3 +64,26 @@
 .notification-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-bottom: 1px solid #dbe3ec; }
 .notification-item p { margin: 0 0 5px; }
 .notification-unread { background: #eef5ff; color: #18365a; }
+
+/* Week 14 - Rostislav: edit the reason for the visit */
+.reason-form {
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
+}
+
+.reason-form label {
+  color: #36516c;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reason-form textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.reason-form .ui-row-actions {
+  justify-content: flex-start;
+  align-items: center;
+}
