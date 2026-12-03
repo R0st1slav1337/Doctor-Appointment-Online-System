@@ -26,7 +26,8 @@ Based on our Task 7 document.
 | Edit doctor schedule | - | - | asks for time off (vacation, sick leave, day off) | yes (weekly hours and lunch) | - |
 | Create or deactivate doctors | - | - | - | yes | - |
 | Edit doctor profile, reactivate doctors | - | - | - | yes | - |
-| Edit patient data (name, email, phone, birth date) | - | own phone | - | yes | - |
+| Edit patient data (name, email, phone, birth date) | - | own name, phone, birth date (not the email) | - | yes | - |
+| Reset a patient's password (temporary password, shown once) | - | - | - | yes | - |
 | See reports | - | - | - | yes | yes |
 
 Rules:
