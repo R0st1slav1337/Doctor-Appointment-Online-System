@@ -22,7 +22,9 @@ from rest_framework.test import APIClient
 
 from .roles import ROLES
 
-DATABASE_DIR = Path(__file__).resolve().parents[2] / 'database'
+ROOT_DIR = Path(__file__).resolve().parents[3]
+DATABASE_DIR = ROOT_DIR / 'database'
+SEED_DIR = ROOT_DIR / 'seed'
 
 # endpoint -> roles that may use it. Everybody else: 403; without login: 401.
 PROTECTED = [
@@ -215,9 +217,10 @@ class OwnDataTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         with connection.cursor() as cursor:
-            for name in ('01_schema.sql', '02_functions_views.sql', '04_seed.sql',
-                         '06_week14_schedule.sql', '07_week14_doctor_profiles.sql'):
-                cursor.execute((DATABASE_DIR / name).read_text(encoding='utf-8-sig'))
+            for path in (DATABASE_DIR / '01_schema.sql', DATABASE_DIR / '02_functions_views.sql',
+                         SEED_DIR / '04_seed.sql',
+                         DATABASE_DIR / '06_week14_schedule.sql', DATABASE_DIR / '07_week14_doctor_profiles.sql'):
+                cursor.execute(path.read_text(encoding='utf-8-sig'))
 
             # two patients and two doctors from 04_seed.sql get login accounts
             cls.token_a = Token.objects.create(user=make_user('a@mail.test', 'patient')).key
