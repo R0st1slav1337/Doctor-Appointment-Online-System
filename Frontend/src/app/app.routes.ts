@@ -90,5 +90,10 @@ export const routes: Routes = [
     canActivate: [roleGuard('doctor')]
   },
 
-  { path: '**', redirectTo: '' }
+  // Week 14 - Amina: unknown address -> "Page not found" instead of a silent jump to the home page
+  {
+    path: '**',
+    loadComponent: () => import('./pages/not-found/not-found').then(m => m.NotFound),
+    title: 'Page not found'
+  }
 ];

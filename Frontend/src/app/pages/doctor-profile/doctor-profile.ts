@@ -21,6 +21,7 @@ import {
 } from 'rxjs';
 
 import { DoctorService } from '../../services/DoctorService';
+import { errorText } from '../../services/http-errors';
 
 // Week 13 - Gulsezim
 // Public professional profile for patients.
@@ -78,9 +79,9 @@ export class DoctorProfile implements OnInit, OnDestroy {
               doctor => Number(doctor.doctor_id) === doctorId
             ) ?? null
           ),
-          catchError(() => {
+          catchError((err) => {
             this.errorMessage.set(
-              'Could not load doctor information.'
+              errorText(err, 'Could not load doctor information.')
             );
             return of(null);
           })

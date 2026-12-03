@@ -3,6 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
+import { errorText } from '../../services/http-errors';
 
 const API = environment.apiUrl;
 
@@ -88,7 +89,7 @@ export class AdminAppointments implements OnInit {
   loadAppointments() {
     this.http.get<AdminAppointment[]>(`${API}/admin/appointments/`).subscribe({
       next: (list) => this.appointments.set(list),
-      error: () => this.errorMessage.set('Failed to load appointments.')
+      error: (err) => this.errorMessage.set(errorText(err, 'Failed to load appointments.'))
     });
   }
 
@@ -106,7 +107,7 @@ export class AdminAppointments implements OnInit {
         this.loadAppointments();
       },
       error: (err) => this.errorMessage.set(
-        err.error?.detail ?? 'Failed to cancel appointment.'
+        errorText(err, 'Failed to cancel appointment.')
       )
     });
   }
@@ -134,9 +135,9 @@ export class AdminAppointments implements OnInit {
         this.rescheduleGroups.set(list);
         this.rescheduleLoading.set(false);
       },
-      error: () => {
+      error: (err) => {
         this.rescheduleLoading.set(false);
-        this.errorMessage.set('Failed to load free times.');
+        this.errorMessage.set(errorText(err, 'Failed to load free times.'));
       }
     });
   }
@@ -161,7 +162,7 @@ export class AdminAppointments implements OnInit {
       },
       error: (err) => {
         this.savingReschedule.set(false);
-        this.errorMessage.set(err.error?.detail ?? 'Failed to reschedule the appointment.');
+        this.errorMessage.set(errorText(err, 'Failed to reschedule the appointment.'));
       }
     });
   }
@@ -178,7 +179,7 @@ export class AdminAppointments implements OnInit {
       },
       error: (err) => {
         this.searchingPatients.set(false);
-        this.bookError.set(err.error?.detail ?? 'Failed to search patients.');
+        this.bookError.set(errorText(err, 'Failed to search patients.'));
       }
     });
   }
@@ -193,7 +194,7 @@ export class AdminAppointments implements OnInit {
     this.bookSuccess.set('');
     this.http.get<FreeSlot[]>(`${API}/free-slots/`).subscribe({
       next: (slots) => this.bookSlots.set(slots),
-      error: () => this.bookError.set('Failed to load free times.')
+      error: (err) => this.bookError.set(errorText(err, 'Failed to load free times.'))
     });
   }
 
@@ -240,7 +241,7 @@ export class AdminAppointments implements OnInit {
       },
       error: (err) => {
         this.booking.set(false);
-        this.bookError.set(err.error?.detail ?? 'Failed to book the appointment.');
+        this.bookError.set(errorText(err, 'Failed to book the appointment.'));
         // the slot may have just been taken: reload free times
         this.reloadBookSlots();
       }

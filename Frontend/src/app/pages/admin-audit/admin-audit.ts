@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
+import { errorText } from '../../services/http-errors';
 
 const API = environment.apiUrl;
 
@@ -133,7 +134,7 @@ export class AdminAudit implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        this.errorMessage.set(err.error?.detail ?? 'Could not load the change history. Please try again.');
+        this.errorMessage.set(errorText(err, 'Could not load the change history. Please try again.'));
         this.loading.set(false);
       }
     });

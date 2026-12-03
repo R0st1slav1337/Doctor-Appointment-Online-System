@@ -269,6 +269,53 @@ def admin_patient_detail(request, patient_id):
     return Response(data)
 
 
+# Week 14 - Amina: password reset by the administrator (the site does not send email: Render's free plan
+# blocks SMTP). The patient calls the clinic, the administrator presses "Reset password" and gets a temporary
+# password. It is shown ONCE in the answer and never stored in clear text: only its Argon2 hash is saved,
+# like any password. All tokens of the patient are deleted, so every device is logged out.
+# The patient logs in with the temporary password and sets an own one in "Change password" (pages/me).
+TEMP_PASSWORD_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'   # no 0/O, 1/l/I
+
+
+def _temporary_password():
+    """3 groups of 4 random characters, e.g. Kx7m-Pq4r-Zt9w: easy to read over the phone, ~68 bits."""
+    import secrets
+    return '-'.join(''.join(secrets.choice(TEMP_PASSWORD_ALPHABET) for _ in range(4)) for _ in range(3))
+
+
+@api_view(['POST'])
+@role_required('admin')
+def admin_reset_patient_password(request, patient_id):
+    patient = Patients.objects.filter(patient_id=patient_id).first()
+    if patient is None:
+        return Response({'detail': 'Patient not found.'}, status=404)
+    user = User.objects.filter(username__iexact=patient.email).first()
+    if user is None:
+        return Response({'detail': 'This patient has no login account.'}, status=404)
+    if not user.is_active:
+        return Response({'detail': 'This login account is deactivated.'}, status=409)
+
+    password = _temporary_password()
+    while True:   # practically always on the first try; the same rules as for any password
+        try:
+            validate_password(password, user=user)
+            break
+        except ValidationError:
+            password = _temporary_password()
+
+    with transaction.atomic():
+        user.set_password(password)   # Argon2 hash, the clear text is not saved anywhere
+        user.save(update_fields=['password'])
+        Token.objects.filter(user=user).delete()
+
+    return Response({
+        'patient_id': patient.patient_id,
+        'email': user.username,
+        'temporary_password': password,
+        'detail': 'Temporary password created. Give it to the patient: it is shown only now.',
+    })
+
+
 # Week 13 - Rostislav: the administrator books a free slot for a patient
 # (for example, when the patient calls the clinic). The same DB function as the patient's booking.
 @api_view(['POST'])
@@ -413,7 +460,8 @@ def register(request):
         return Response({'detail': _db_error_message(e)}, status=400)
 
     token = issue_token(user)
-    return Response({'token': token.key, 'email': user.username, 'role': 'patient'}, status=201)
+    return Response({'token': token.key, 'email': user.username, 'role': 'patient',
+                     'expires_at': expires_at(token)}, status=201)
 
 # ---- Administrator: doctors ----------------------------------------------------------
 
@@ -826,7 +874,8 @@ def change_password(request):
     user.save(update_fields=['password'])
     Token.objects.filter(user=user).delete()
     token = Token.objects.create(user=user)
-    return Response({'token': token.key, 'email': user.username, 'role': get_role(user)})
+    return Response({'token': token.key, 'email': user.username, 'role': get_role(user),
+                     'expires_at': expires_at(token)})
 
 
 def _phone_country_dict(country):
@@ -848,6 +897,9 @@ def _patient_contacts(patient):
 # GET: own profile. A patient also gets the contacts (phone with country, date of birth),
 # a doctor gets the specialty and room. Only the OWN record: it is found by the email of the token's user.
 # PATCH (patient): change the phone country and number. Checked here and again by the database trigger.
+# Week 14 - Amina: the patient also edits the full name and the date of birth, with the same rules as at
+# registration (_patient_fields). A field that is not in the request keeps its value. The email is the login
+# and is NOT changed here (only the administrator can change it, see admin_patient_detail).
 @api_view(['GET', 'PATCH'])
 @role_required('patient', 'doctor', 'admin', 'manager')
 def my_profile(request):
@@ -859,9 +911,18 @@ def my_profile(request):
 
     if request.method == 'PATCH':
         if patient is None:
-            return Response({'detail': 'Only a patient can change the phone here.'}, status=403)
+            return Response({'detail': 'Only a patient can edit the profile here.'}, status=403)
+        values, error = _patient_fields({
+            'full_name': request.data.get('full_name', patient.full_name),
+            'email': patient.email,
+            'birth_date': request.data.get('birth_date', patient.birth_date.isoformat()),
+        })
+        if error:
+            return Response({'detail': error}, status=400)
+        values.pop('email')
         country, full_phone, phone_error = _parse_phone(
-            request.data.get('phone_country'), request.data.get('phone'))
+            request.data.get('phone_country', patient.phone_country.country_code),
+            request.data.get('phone', patient.phone[len(patient.phone_country.dial_code) + 1:]))
         if phone_error:
             return Response({'detail': phone_error}, status=400)
         if Patients.objects.filter(phone=full_phone).exclude(patient_id=patient.patient_id).exists():
@@ -869,7 +930,7 @@ def my_profile(request):
         try:
             with transaction.atomic():
                 Patients.objects.filter(patient_id=patient.patient_id).update(
-                    phone_country=country, phone=full_phone)
+                    phone_country=country, phone=full_phone, **values)
         except IntegrityError as e:
             return Response({'detail': _db_error_message(e)}, status=400)
         patient = Patients.objects.select_related('phone_country').get(patient_id=patient.patient_id)

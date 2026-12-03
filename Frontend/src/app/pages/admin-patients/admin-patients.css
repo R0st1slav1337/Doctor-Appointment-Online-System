@@ -23,3 +23,33 @@
   font-size: 15px;
   font-weight: 700;
 }
+
+/* Week 14 - Amina: the temporary password after a reset */
+.reset-card {
+  border-color: #f2c97d;
+  background: #fffaf0;
+}
+
+.reset-title {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+.reset-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.reset-password {
+  padding: 8px 14px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 20px;
+  letter-spacing: 1px;
+  background: #ffffff;
+  border: 1px dashed #d6a64b;
+  border-radius: 8px;
+  user-select: all;
+}

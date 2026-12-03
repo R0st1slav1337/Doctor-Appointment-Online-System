@@ -9,7 +9,7 @@ from .views import (
 
     download_doctor_load_report, submit_doctor_review, doctor_schedule,
   
-    admin_audit_log, admin_patient_detail,
+    admin_audit_log, admin_patient_detail, admin_reset_patient_password,
 )
 
 # Week 12 - Gulsezim
@@ -44,6 +44,7 @@ urlpatterns = [
     path('admin/appointments/book/', admin_book_appointment),
     path('admin/patients/', admin_patients),
     path('admin/patients/<int:patient_id>/', admin_patient_detail),   # Week 14 - Rostislav
+    path('admin/patients/<int:patient_id>/reset-password/', admin_reset_patient_password),   # Week 14 - Amina
     path('me/appointments/cancel/', cancel_my_appointment),
     path('me/appointments/reason/', edit_my_appointment_reason),   # Week 14 - Rostislav
     path('me/password/', change_password),

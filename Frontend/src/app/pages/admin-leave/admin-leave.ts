@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { errorText } from '../../services/http-errors';
 
 const API = environment.apiUrl;
 
@@ -60,7 +61,7 @@ export class AdminLeave implements OnInit {
       error: (err) => {
         this.leaveLoading.set(false);
         this.errorMessage.set(
-          err.error?.detail ?? 'Failed to load leave requests.'
+          errorText(err, 'Failed to load leave requests.')
         );
       }
     });
@@ -100,7 +101,7 @@ export class AdminLeave implements OnInit {
         this.reviewingLeaveId.set(null);
 
         this.errorMessage.set(
-          err.error?.detail ?? 'Failed to review leave request.'
+          errorText(err, 'Failed to review leave request.')
         );
       }
     });

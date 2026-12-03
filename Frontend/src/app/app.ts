@@ -2,6 +2,8 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NotificationService } from './services/NotificationService';
 import { AuthService } from './services/AuthService';
+import { ServerStatus } from './services/ServerStatus';
+import { WAKING_UP_TEXT } from './services/http-errors';
 
 @Component({
   selector: 'app-root',
@@ -13,6 +15,8 @@ import { AuthService } from './services/AuthService';
 export class App {
   auth = inject(AuthService);
   notifications = inject(NotificationService);
+  server = inject(ServerStatus);
+  wakingUpText = WAKING_UP_TEXT;
   private router = inject(Router);
 
   logout() {
