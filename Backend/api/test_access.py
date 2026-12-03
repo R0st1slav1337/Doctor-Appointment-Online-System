@@ -57,6 +57,7 @@ PROTECTED = [
     ('get', '/api/admin/leave/', {'admin'}),
     ('post', '/api/admin/leave/review/', {'admin'}),
     ('get', '/api/reports/doctor-load/', {'admin', 'manager'}),
+    ('get', '/api/reports/doctors/', {'admin', 'manager'}),
     ('get', '/api/doctor/today/', {'doctor'}),
     ('post', '/api/doctor/appointments/mark/', {'doctor'}),
     ('get', '/api/doctor/leave/', {'doctor'}),
