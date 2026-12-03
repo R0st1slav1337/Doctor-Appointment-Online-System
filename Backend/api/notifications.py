@@ -13,9 +13,13 @@ def my_notifications(request):
         return Response({'detail': 'Patient profile not found.'}, status=404)
     with connection.cursor() as cursor:
         cursor.execute('SELECT generate_patient_reminders(%s)', [patient.patient_id])
-        cursor.execute('''SELECT notification_id, appointment_id, kind, message, created_at, read_at
-                          FROM notifications WHERE patient_id = %s
-                          ORDER BY created_at DESC, notification_id DESC''', [patient.patient_id])
+        # Week 14 - Rostislav: a reminder of a cancelled or moved appointment is not shown any more
+        cursor.execute('''SELECT n.notification_id, n.appointment_id, n.kind, n.message, n.created_at, n.read_at
+                          FROM notifications n
+                          JOIN appointments a ON a.appointment_id = n.appointment_id
+                          WHERE n.patient_id = %s
+                            AND NOT (n.kind = 'reminder' AND a.status <> 'booked')
+                          ORDER BY n.created_at DESC, n.notification_id DESC''', [patient.patient_id])
         columns = [c[0] for c in cursor.description]
         return Response([dict(zip(columns, row)) for row in cursor.fetchall()])
 

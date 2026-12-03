@@ -58,11 +58,11 @@
 
         <div class="day-groups">
           @for (day of doctor.days; track day.date) {
-            <section class="day-group" [attr.aria-label]="day.date | date:'EEEE, d MMMM y'">
+            <section class="day-group" [attr.aria-label]="translation.formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })">
               <header class="day-heading">
                 <div>
-                  <h3>{{ day.date | date:'EEEE' }}</h3>
-                  <p>{{ day.date | date:'d MMMM y' }}</p>
+                  <h3>{{ translation.formatDate(day.date, { weekday: 'long' }) }}</h3>
+                  <p>{{ translation.formatDate(day.date, { day: 'numeric', month: 'long', year: 'numeric' }) }}</p>
                 </div>
                 <span class="day-count">{{ day.slots.length }} {{ ('times' | translate) }}</span>
               </header>

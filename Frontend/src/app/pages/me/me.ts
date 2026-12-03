@@ -211,6 +211,11 @@ export class Me implements OnInit {
   // Week 14 - Rostislav: the reason can be changed while the appointment is booked and in the future.
   // The server checks it again.
   canEditReason(a: Appointment): boolean {
+    return this.isUpcomingBooked(a);
+  }
+
+  // Week 14 - Rostislav: a visit that has already started cannot be cancelled (the server checks it too)
+  isUpcomingBooked(a: Appointment): boolean {
     return a.status === 'booked' && new Date(`${a.slot_date}T${a.start_time}`) > new Date();
   }
 

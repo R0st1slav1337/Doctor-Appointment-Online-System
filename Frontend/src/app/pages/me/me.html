@@ -209,7 +209,7 @@
                             [disabled]="editingReasonId() === a.appointment_id"
                             (click)="startEditReason(a)">{{ ('Edit reason' | translate) }}</button>
                         }
-                        @if (a.status === 'booked') {
+                        @if (isUpcomingBooked(a)) {
                           <button type="button" class="ui-btn ui-btn-danger"
                             [disabled]="cancellingAppointmentId() === a.appointment_id"
                             (click)="cancelAppointment(a.appointment_id)">

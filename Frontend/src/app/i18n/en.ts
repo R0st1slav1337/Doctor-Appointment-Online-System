@@ -478,4 +478,8 @@ export const EN: Record<string, string> = {
   "Go to the doctors list": "Go to the doctors list",
   "Find a free slot": "Find a free slot",
   "Server is waking up, please wait...": "Server is waking up, please wait...",
+
+  // Week 14 - Rostislav: day titles on the doctor dashboard and leave reasons
+  "Today": "Today",
+  "Yesterday": "Yesterday",
 };

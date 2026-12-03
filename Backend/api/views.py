@@ -132,6 +132,7 @@ def admin_appointments(request):
                 JOIN doctors d ON d.doctor_id = t.doctor_id
                 JOIN specialties s ON s.specialty_id = d.specialty_id
                 WHERE a.status = 'booked'
+                  AND t.slot_date + t.start_time > clinic_now()   -- Week 14: only upcoming visits
                 ORDER BY t.slot_date, t.start_time
             """)
             columns = [column[0] for column in cursor.description]
@@ -144,15 +145,18 @@ def admin_appointments(request):
         return Response({'detail': 'Choose a valid appointment.'}, status=400)
 
     with connection.cursor() as cursor:
+        # Week 14 - Rostislav: a visit that has already started cannot be cancelled
         cursor.execute("""
-            UPDATE appointments
+            UPDATE appointments a
             SET status = 'cancelled'
-            WHERE appointment_id = %s AND status = 'booked'
-            RETURNING appointment_id
+            FROM time_slots t
+            WHERE a.appointment_id = %s AND a.status = 'booked'
+              AND t.slot_id = a.slot_id AND t.slot_date + t.start_time > clinic_now()
+            RETURNING a.appointment_id
         """, [appointment_id])
         cancelled_id = cursor.fetchone()
     if cancelled_id is None:
-        return Response({'detail': 'This appointment is no longer active.'}, status=409)
+        return Response({'detail': 'This appointment is no longer active or has already started.'}, status=409)
     return Response({'appointment_id': cancelled_id[0], 'detail': 'Appointment cancelled.'})
 
 # ---- Administrator: patients (Week 14 - Rostislav) ----------------------------------------
@@ -991,7 +995,7 @@ def cancel_my_appointment(request):
                 )
     except DatabaseError:
         return Response(
-            {'detail': 'This appointment is no longer active or does not belong to you.'},
+            {'detail': 'This appointment is no longer active, has already started or does not belong to you.'},
             status=409
         )
 
@@ -1365,10 +1369,12 @@ def admin_reschedule_appointment(request):
                     JOIN time_slots t ON t.slot_id = a.slot_id
                     JOIN doctors d ON d.doctor_id = t.doctor_id
                     WHERE a.appointment_id = %s AND a.status = 'booked'
+                      AND t.slot_date + t.start_time > clinic_now()   -- Week 14: not a past visit
                 """, [appointment_id])
                 old = cursor.fetchone()
                 if old is None:
-                    return Response({'detail': 'This appointment is no longer active.'}, status=404)
+                    return Response({'detail': 'This appointment is no longer active or has already started.'},
+                                    status=404)
                 patient_id, old_slot_id, specialty_id = old
 
                 # 2. The new slot: not the same one, and its doctor has the same specialty

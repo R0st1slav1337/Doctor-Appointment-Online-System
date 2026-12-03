@@ -718,3 +718,28 @@ class OwnDataTests(TestCase):
                       {'biography': 'x' * 2001}, {'languages': 'x' * 201}):
             self.assertEqual(admin.patch('/api/admin/doctors/1/', {**card, **wrong}, format='json').status_code,
                              400, wrong)
+
+    # --- Week 14 - Rostislav: a visit that has already started cannot be cancelled or moved -------
+
+    def test_past_visit_cannot_be_cancelled_or_moved(self):
+        # patient: cancel and reschedule of yesterday's booked visit
+        self.assertEqual(client_with(self.token_a).post('/api/me/appointments/cancel/',
+                         {'appointment_id': self.past_visit_a}, format='json').status_code, 409)
+        self.assertNotEqual(client_with(self.token_a).post('/api/me/appointments/reschedule/', {
+            'appointment_id': self.past_visit_a, 'new_slot_id': self.free_slot_same_doctor},
+            format='json').status_code, 200)
+        # administrator: cancel, reschedule, and the "active appointments" list
+        admin = client_with(self.token_admin)
+        self.assertEqual(admin.post('/api/admin/appointments/', {'appointment_id': self.past_visit_a},
+                                    format='json').status_code, 409)
+        self.assertEqual(admin.post('/api/admin/appointments/reschedule/', {
+            'appointment_id': self.past_visit_a, 'new_slot_id': self.free_slot_same_doctor},
+            format='json').status_code, 404)
+        active = [row['appointment_id'] for row in admin.get('/api/admin/appointments/').data]
+        self.assertNotIn(self.past_visit_a, active)
+        self.assertIn(self.appointment_a, active)
+        self.assertEqual(self.status_of(self.past_visit_a)[0], 'booked')   # still waiting for the doctor
+
+        # the future appointment can still be cancelled
+        self.assertEqual(client_with(self.token_a).post('/api/me/appointments/cancel/',
+                         {'appointment_id': self.appointment_a}, format='json').status_code, 200)
