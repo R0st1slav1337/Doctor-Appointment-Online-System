@@ -4,6 +4,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
+import { errorText } from '../../services/http-errors';
 
 const API = environment.apiUrl;
 
@@ -113,7 +114,7 @@ export class AdminDoctors implements OnInit {
   ngOnInit(): void {
     this.http.get<Specialty[]>(`${API}/specialties/`).subscribe({
       next: (list) => this.specialties.set(list),
-      error: () => this.errorMessage.set('Failed to load specialties.')
+      error: (err) => this.errorMessage.set(errorText(err, 'Failed to load specialties.'))
     });
 
     this.loadDoctors();
@@ -122,7 +123,7 @@ export class AdminDoctors implements OnInit {
   loadDoctors() {
     this.http.get<AdminDoctor[]>(`${API}/admin/doctors/`).subscribe({
       next: (list) => this.doctors.set(list),
-      error: () => this.errorMessage.set('Failed to load doctors.')
+      error: (err) => this.errorMessage.set(errorText(err, 'Failed to load doctors.'))
     });
   }
 
@@ -139,7 +140,7 @@ export class AdminDoctors implements OnInit {
       },
       error: (err) => {
         this.deactivatingDoctorId.set(null);
-        this.errorMessage.set(err.error?.detail ?? 'Failed to deactivate doctor.');
+        this.errorMessage.set(errorText(err, 'Failed to deactivate doctor.'));
       }
     });
   }
@@ -157,7 +158,7 @@ export class AdminDoctors implements OnInit {
       },
       error: (err) => {
         this.activatingDoctorId.set(null);
-        this.errorMessage.set(err.error?.detail ?? 'Failed to activate doctor.');
+        this.errorMessage.set(errorText(err, 'Failed to activate doctor.'));
       }
     });
   }
@@ -204,7 +205,7 @@ export class AdminDoctors implements OnInit {
       },
       error: (err) => {
         this.editSaving.set(false);
-        this.editError.set(err.error?.detail ?? 'Failed to update the doctor profile.');
+        this.editError.set(errorText(err, 'Failed to update the doctor profile.'));
       }
     });
   }
@@ -222,7 +223,7 @@ export class AdminDoctors implements OnInit {
       next: (res) => this.showSchedule(res),
       error: (err) => {
         this.scheduleLoading.set(false);
-        this.scheduleError.set(err.error?.detail ?? 'Failed to load the schedule.');
+        this.scheduleError.set(errorText(err, 'Failed to load the schedule.'));
       }
     });
   }
@@ -255,7 +256,7 @@ export class AdminDoctors implements OnInit {
       },
       error: (err) => {
         this.scheduleSaving.set(false);
-        this.scheduleError.set(err.error?.detail ?? 'Failed to save the schedule.');
+        this.scheduleError.set(errorText(err, 'Failed to save the schedule.'));
       }
     });
   }
@@ -309,7 +310,7 @@ export class AdminDoctors implements OnInit {
           this.errorMessage.set(
             err.status === 403
               ? 'Only the administrator can add doctors.'
-              : err.error?.detail ?? 'Failed to connect to the server.'
+              : errorText(err, 'Could not add the doctor. Please try again.')
           );
         }
       });

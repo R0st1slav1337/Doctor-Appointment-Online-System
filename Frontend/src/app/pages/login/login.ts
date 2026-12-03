@@ -3,7 +3,8 @@ import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../services/AuthService';
+import { AuthService, safeReturnUrl } from '../../services/AuthService';
+import { errorText } from '../../services/http-errors';
 
 @Component({
   selector: 'app-login',
@@ -30,8 +31,10 @@ export class Login implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // the interceptor sends here with ?expired=1 when the server says the token is no longer valid
-    if (this.route.snapshot.queryParamMap.get('expired')) {
+    if (this.route.snapshot.queryParamMap.get('expired') || this.auth.sessionExpired()) {
       this.infoMessage.set('Your session has expired. Please log in again.');
+    } else if (this.route.snapshot.queryParamMap.get('returnUrl')) {
+      this.infoMessage.set('Please log in to open this page.');
     }
   }
 
@@ -49,18 +52,19 @@ export class Login implements OnInit, OnDestroy {
     this.auth.login(this.email, this.password).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigate(['/']);
+        // Week 14 - Amina: back to the page that asked for the login
+        this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         if (err.status === 401) {
           this.errorMessage.set('Invalid email or password.');
         } else if (err.status === 403) {
-          this.errorMessage.set(err.error?.detail ?? 'Your account is deactivated.');
+          this.errorMessage.set(errorText(err, 'Your account is deactivated.'));
         } else if (err.status === 429) {
           this.startWait(this.retryAfter(err));
         } else {
-          this.errorMessage.set('Failed to connect to the server.');
+          this.errorMessage.set(errorText(err, 'Could not log in. Please try again.'));
         }
       }
     });
@@ -72,7 +76,7 @@ export class Login implements OnInit, OnDestroy {
     if (header > 0) {
       return Math.ceil(header);
     }
-    const match = /(\d+)\s*second/.exec(String(err.error?.detail ?? ''));
+    const match = /(\d+)\s*second/.exec(String(errorText(err, '')));
     return match ? Number(match[1]) : 60;
   }
 

@@ -269,6 +269,53 @@ def admin_patient_detail(request, patient_id):
     return Response(data)
 
 
+# Week 14 - Amina: password reset by the administrator (the site does not send email: Render's free plan
+# blocks SMTP). The patient calls the clinic, the administrator presses "Reset password" and gets a temporary
+# password. It is shown ONCE in the answer and never stored in clear text: only its Argon2 hash is saved,
+# like any password. All tokens of the patient are deleted, so every device is logged out.
+# The patient logs in with the temporary password and sets an own one in "Change password" (pages/me).
+TEMP_PASSWORD_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'   # no 0/O, 1/l/I
+
+
+def _temporary_password():
+    """3 groups of 4 random characters, e.g. Kx7m-Pq4r-Zt9w: easy to read over the phone, ~68 bits."""
+    import secrets
+    return '-'.join(''.join(secrets.choice(TEMP_PASSWORD_ALPHABET) for _ in range(4)) for _ in range(3))
+
+
+@api_view(['POST'])
+@role_required('admin')
+def admin_reset_patient_password(request, patient_id):
+    patient = Patients.objects.filter(patient_id=patient_id).first()
+    if patient is None:
+        return Response({'detail': 'Patient not found.'}, status=404)
+    user = User.objects.filter(username__iexact=patient.email).first()
+    if user is None:
+        return Response({'detail': 'This patient has no login account.'}, status=404)
+    if not user.is_active:
+        return Response({'detail': 'This login account is deactivated.'}, status=409)
+
+    password = _temporary_password()
+    while True:   # practically always on the first try; the same rules as for any password
+        try:
+            validate_password(password, user=user)
+            break
+        except ValidationError:
+            password = _temporary_password()
+
+    with transaction.atomic():
+        user.set_password(password)   # Argon2 hash, the clear text is not saved anywhere
+        user.save(update_fields=['password'])
+        Token.objects.filter(user=user).delete()
+
+    return Response({
+        'patient_id': patient.patient_id,
+        'email': user.username,
+        'temporary_password': password,
+        'detail': 'Temporary password created. Give it to the patient: it is shown only now.',
+    })
+
+
 # Week 13 - Rostislav: the administrator books a free slot for a patient
 # (for example, when the patient calls the clinic). The same DB function as the patient's booking.
 @api_view(['POST'])
@@ -413,7 +460,8 @@ def register(request):
         return Response({'detail': _db_error_message(e)}, status=400)
 
     token = issue_token(user)
-    return Response({'token': token.key, 'email': user.username, 'role': 'patient'}, status=201)
+    return Response({'token': token.key, 'email': user.username, 'role': 'patient',
+                     'expires_at': expires_at(token)}, status=201)
 
 # ---- Administrator: doctors ----------------------------------------------------------
 
@@ -609,47 +657,114 @@ def edit_doctor(request, doctor_id):
 
 # ---- Reports: administrator and manager (read-only) -----------------------------------
 
-# Doctor load from today: booked appointments and total slots per doctor.
-# Only numbers: no patient names, no reasons for the visit.
+# Report data is aggregated by doctor and appointment date. No patient data is returned.
+def _report_filters(request):
+    from_value = request.query_params.get('date_from')
+    to_value = request.query_params.get('date_to')
+    try:
+        if from_value or to_value:
+            date_from = date.fromisoformat(from_value or to_value)
+            date_to = date.fromisoformat(to_value or from_value)
+        else:
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT clinic_today(), clinic_today() + 14')
+                date_from, date_to = cursor.fetchone()
+    except (TypeError, ValueError):
+        return None, None, None, Response(
+            {'detail': 'Dates must use YYYY-MM-DD format.'}, status=400
+        )
+    if date_from > date_to:
+        return None, None, None, Response(
+            {'detail': 'The start date must be on or before the end date.'}, status=400
+        )
+
+    doctor_value = request.query_params.get('doctor_id')
+    doctor_id = None
+    if doctor_value:
+        try:
+            doctor_id = int(doctor_value)
+        except (TypeError, ValueError):
+            return None, None, None, Response({'detail': 'Choose a valid doctor.'}, status=400)
+        if doctor_id <= 0 or not Doctors.objects.filter(doctor_id=doctor_id).exists():
+            return None, None, None, Response({'detail': 'Choose a valid doctor.'}, status=400)
+    return date_from, date_to, doctor_id, None
+
+
+def _doctor_load_rows(date_from, date_to, doctor_id=None):
+    query = """
+        SELECT d.doctor_id, d.full_name AS doctor_name,
+               count(DISTINCT t.slot_id)::integer AS total_slots,
+               count(a.appointment_id) FILTER (WHERE a.status = 'booked')::integer AS booked_appointments,
+               count(a.appointment_id) FILTER (WHERE a.status = 'pending')::integer AS pending_appointments,
+               count(a.appointment_id) FILTER (WHERE a.status = 'completed')::integer AS completed_appointments,
+               count(a.appointment_id) FILTER (WHERE a.status = 'cancelled')::integer AS cancelled_appointments,
+               count(a.appointment_id) FILTER (WHERE a.status = 'no_show')::integer AS no_show_appointments
+        FROM doctors d
+        LEFT JOIN time_slots t ON t.doctor_id = d.doctor_id
+             AND t.slot_date BETWEEN %s AND %s
+        LEFT JOIN appointments a ON a.slot_id = t.slot_id
+    """
+    params = [date_from, date_to]
+    if doctor_id is not None:
+        query += ' WHERE d.doctor_id = %s'
+        params.append(doctor_id)
+    query += ' GROUP BY d.doctor_id, d.full_name ORDER BY d.full_name'
+    with connection.cursor() as cursor:
+        cursor.execute(query, params)
+        columns = [column[0] for column in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+
+@api_view(['GET'])
+@role_required('admin', 'manager')
+def report_doctors(request):
+    with connection.cursor() as cursor:
+        cursor.execute('SELECT doctor_id, full_name FROM doctors ORDER BY full_name')
+        doctors = [{'doctor_id': row[0], 'full_name': row[1]} for row in cursor.fetchall()]
+    return Response(doctors)
+
+
 @api_view(['GET'])
 @role_required('admin', 'manager')
 def doctor_load_report(request):
-    with connection.cursor() as cursor:
-        cursor.execute("""
-            SELECT doctor_id, doctor_name,
-                   sum(booked_appointments)::integer AS booked_appointments,
-                   sum(total_slots)::integer         AS total_slots
-            FROM v_doctor_load
-            WHERE slot_date >= clinic_today()
-            GROUP BY doctor_id, doctor_name
-            ORDER BY doctor_name
-        """)
-        columns = [column[0] for column in cursor.description]
-        rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
-    return Response(rows)
+    date_from, date_to, doctor_id, error = _report_filters(request)
+    if error:
+        return error
+    return Response(_doctor_load_rows(date_from, date_to, doctor_id))
 
 
 @api_view(['GET'])
 @role_required('admin', 'manager')
 def download_doctor_load_report(request):
-    """Download the same aggregated workload data shown on the manager report."""
-    with connection.cursor() as cursor:
-        cursor.execute("""
-            SELECT doctor_id, doctor_name,
-                   sum(booked_appointments)::integer AS booked_appointments,
-                   sum(total_slots)::integer AS total_slots
-            FROM v_doctor_load WHERE slot_date >= clinic_today()
-            GROUP BY doctor_id, doctor_name ORDER BY doctor_name
-        """)
-        rows = cursor.fetchall()
+    """Download the same filtered, aggregated rows shown in the manager report."""
+    date_from, date_to, doctor_id, error = _report_filters(request)
+    if error:
+        return error
+    rows = _doctor_load_rows(date_from, date_to, doctor_id)
+    doctor_label = rows[0]['doctor_name'] if doctor_id is not None and rows else 'All doctors'
 
     from io import BytesIO
     from zipfile import ZIP_DEFLATED, ZipFile
     from xml.sax.saxutils import escape
 
-    values = [['Doctor', 'Booked appointments', 'Total slots', 'Workload (%)']]
-    values.extend([[name, booked, total, min(100, round(100 * booked / total)) if total else 0]
-                   for _, name, booked, total in rows])
+    headers = ['Doctor', 'Total slots', 'Booked', 'Pending', 'Completed',
+               'Cancelled', 'No-show', 'Utilization (%)']
+    values = [
+        ['Clinic workload report'],
+        ['Period', date_from.isoformat(), 'to', date_to.isoformat()],
+        ['Doctor', doctor_label],
+        [],
+        headers,
+    ]
+    for row in rows:
+        occupied_visits = (row['booked_appointments'] + row['pending_appointments']
+                           + row['completed_appointments'] + row['no_show_appointments'])
+        utilization = min(100, round(100 * occupied_visits / row['total_slots'])) if row['total_slots'] else 0
+        values.append([
+            row['doctor_name'], row['total_slots'], row['booked_appointments'],
+            row['pending_appointments'], row['completed_appointments'],
+            row['cancelled_appointments'], row['no_show_appointments'], utilization,
+        ])
 
     def make_cell(value, column, row):
         address = f'{column}{row}'
@@ -692,7 +807,7 @@ def download_doctor_load_report(request):
         xlsx.writestr('xl/_rels/workbook.xml.rels', workbook_rels)
         xlsx.writestr('xl/worksheets/sheet1.xml', worksheet)
     response = HttpResponse(output.getvalue(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    response['Content-Disposition'] = 'attachment; filename="doctor-workload-report.xlsx"'
+    response['Content-Disposition'] = 'attachment; filename="clinic-workload-report.xlsx"'
     return response
 
 
@@ -759,7 +874,8 @@ def change_password(request):
     user.save(update_fields=['password'])
     Token.objects.filter(user=user).delete()
     token = Token.objects.create(user=user)
-    return Response({'token': token.key, 'email': user.username, 'role': get_role(user)})
+    return Response({'token': token.key, 'email': user.username, 'role': get_role(user),
+                     'expires_at': expires_at(token)})
 
 
 def _phone_country_dict(country):
@@ -781,6 +897,9 @@ def _patient_contacts(patient):
 # GET: own profile. A patient also gets the contacts (phone with country, date of birth),
 # a doctor gets the specialty and room. Only the OWN record: it is found by the email of the token's user.
 # PATCH (patient): change the phone country and number. Checked here and again by the database trigger.
+# Week 14 - Amina: the patient also edits the full name and the date of birth, with the same rules as at
+# registration (_patient_fields). A field that is not in the request keeps its value. The email is the login
+# and is NOT changed here (only the administrator can change it, see admin_patient_detail).
 @api_view(['GET', 'PATCH'])
 @role_required('patient', 'doctor', 'admin', 'manager')
 def my_profile(request):
@@ -792,9 +911,18 @@ def my_profile(request):
 
     if request.method == 'PATCH':
         if patient is None:
-            return Response({'detail': 'Only a patient can change the phone here.'}, status=403)
+            return Response({'detail': 'Only a patient can edit the profile here.'}, status=403)
+        values, error = _patient_fields({
+            'full_name': request.data.get('full_name', patient.full_name),
+            'email': patient.email,
+            'birth_date': request.data.get('birth_date', patient.birth_date.isoformat()),
+        })
+        if error:
+            return Response({'detail': error}, status=400)
+        values.pop('email')
         country, full_phone, phone_error = _parse_phone(
-            request.data.get('phone_country'), request.data.get('phone'))
+            request.data.get('phone_country', patient.phone_country.country_code),
+            request.data.get('phone', patient.phone[len(patient.phone_country.dial_code) + 1:]))
         if phone_error:
             return Response({'detail': phone_error}, status=400)
         if Patients.objects.filter(phone=full_phone).exclude(patient_id=patient.patient_id).exists():
@@ -802,7 +930,7 @@ def my_profile(request):
         try:
             with transaction.atomic():
                 Patients.objects.filter(patient_id=patient.patient_id).update(
-                    phone_country=country, phone=full_phone)
+                    phone_country=country, phone=full_phone, **values)
         except IntegrityError as e:
             return Response({'detail': _db_error_message(e)}, status=400)
         patient = Patients.objects.select_related('phone_country').get(patient_id=patient.patient_id)

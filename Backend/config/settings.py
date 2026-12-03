@@ -193,6 +193,8 @@ if not DEBUG:
 # Login by token: the frontend sends "Authorization: Token <key>" (see authInterceptor in AuthService.ts).
 # The role of the user is checked in every protected view by role_required (api/roles.py).
 REST_FRAMEWORK = {
+    # Week 14 - Amina: on a real server (DJANGO_DEBUG=0) the API answers only JSON, the HTML "browsable API" is off
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'] + (['rest_framework.renderers.BrowsableAPIRenderer'] if DEBUG else []),
     'DEFAULT_AUTHENTICATION_CLASSES': [
         # Week 12 - Amina: the standard token check + expiry time (api/authentication.py)
         'api.authentication.ExpiringTokenAuthentication',

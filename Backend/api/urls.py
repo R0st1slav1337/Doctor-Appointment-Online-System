@@ -2,14 +2,14 @@
 from django.urls import path
 from .views import (
     activate_doctor, admin_book_appointment, admin_patients, admin_reschedule_appointment, doctors_list, edit_doctor, free_slots_list, login, me, register,
-    phone_countries_list, specialties_list, admin_doctors, doctor_load_report,
+    phone_countries_list, specialties_list, admin_doctors, doctor_load_report, report_doctors,
     logout, change_password, my_profile, my_appointments,
     book_appointment, admin_appointments, cancel_my_appointment,
     deactivate_doctor, reschedule_my_appointment, respond_to_rebooking, edit_my_appointment_reason,
 
     download_doctor_load_report, submit_doctor_review, doctor_schedule,
   
-    admin_audit_log, admin_patient_detail,
+    admin_audit_log, admin_patient_detail, admin_reset_patient_password,
 )
 
 # Week 12 - Gulsezim
@@ -44,6 +44,7 @@ urlpatterns = [
     path('admin/appointments/book/', admin_book_appointment),
     path('admin/patients/', admin_patients),
     path('admin/patients/<int:patient_id>/', admin_patient_detail),   # Week 14 - Rostislav
+    path('admin/patients/<int:patient_id>/reset-password/', admin_reset_patient_password),   # Week 14 - Amina
     path('me/appointments/cancel/', cancel_my_appointment),
     path('me/appointments/reason/', edit_my_appointment_reason),   # Week 14 - Rostislav
     path('me/password/', change_password),
@@ -57,6 +58,7 @@ urlpatterns = [
     path('me/appointments/reschedule/', reschedule_my_appointment),
     path('me/appointments/rebooking/', respond_to_rebooking),
     path('reports/doctor-load/', doctor_load_report),
+    path('reports/doctors/', report_doctors),
     path('reports/doctor-load/download/', download_doctor_load_report),
     path('me/reviews/', submit_doctor_review),
 

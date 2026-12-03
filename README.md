@@ -170,6 +170,26 @@ check that `99_tests.sql` gives `failed = 0`.
   (`database/06_week14_schedule.sql`) - Rostislav
 - Doctor's professional information (experience, education, languages, biography) moved from the frontend
   to the database (`database/07_week14_doctor_profiles.sql`); the administrator edits it on the Doctors tab - Rostislav
+- **Password reset by the administrator** (no email: Render's free plan blocks SMTP). Admin panel -> Patients ->
+  "Reset password": the server makes a temporary password (like `Kx7m-Pq4r-Zt9w`), shows it **once** and saves only
+  its Argon2 hash; all the patient's tokens are deleted (logged out everywhere). The patient logs in with it and sets
+  an own password in Profile -> Change password. `POST /api/admin/patients/<id>/reset-password/` - Amina
+- **Patient edits own profile:** name, phone with country, date of birth - the same checks as at registration,
+  the phone stays unique. The email (login) is changed only by the administrator. `PATCH /api/me/profile/` - Amina
+- **Only JSON on the real server:** with `DJANGO_DEBUG=0` the HTML "browsable API" is off (`settings.py`), and an unknown
+  address or an unexpected error answers `{"detail": ...}` instead of an HTML page (`api/errors.py`). - Amina
+- **Clear error messages:** every page uses `errorText()` (`services/http-errors.ts`): the server's text if there is one,
+  otherwise a readable message for 403/404/429/500 - never "Failed to connect" or an HTML page. - Amina
+- **"Server is waking up, please wait..."** (`services/ServerStatus.ts`): a request slower than 4 s or a failed
+  connection shows a banner; GET requests are repeated every 5 s for up to a minute while Render starts.
+  POST is never repeated (it could book twice). - Amina
+- **Page 404** (`pages/not-found`) for unknown addresses instead of a silent jump to the home page. - Amina
+- **Expired token on every page:** the login answer has `expires_at`; an expired session is cleared when the site opens,
+  protected pages send to the login page with "Your session has expired", and after login the user returns to
+  the page he wanted. A 401 from any request does the same. A wrong password on the login page is not mistaken for an
+  expired session. - Amina
+- Tests: `api/test_access.py` (profile edit rules, reset password flow, JSON 404), `services/ServerStatus.spec.ts`
+  (`npx ng test --watch=false`) - Amina
 
 ## Security (how it works)
 Every request to the API goes through the same checks, from the browser down to the database:
@@ -190,6 +210,7 @@ Every request to the API goes through the same checks, from the browser down to 
    user for direct changes. The site can only read it (admin page "History"); nobody can edit or delete it.
 
 Passwords: never in the clinic tables, only a salted Argon2id hash in `auth_user.password`.
+Forgotten password: the administrator makes a temporary one (shown once, only the hash is stored, all sessions end).
 Tests: `api/test_access.py` (401/403 for every endpoint - a new endpoint that is not in the lists fails the test;
 foreign appointments on the real schema; token expiry; history), `api/tests.py` (passwords),
 `database/99_tests.sql` (clinic_app rights, history is read-only).

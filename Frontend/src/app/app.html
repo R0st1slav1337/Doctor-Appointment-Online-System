@@ -120,4 +120,15 @@
 
 </nav>
 
+<!-- Week 14 - Amina: shown while the free Render server starts (up to a minute) -->
+@if (server.waking()) {
+  <div class="wake-banner" role="status" aria-live="polite">
+    <span class="wake-spinner" aria-hidden="true"></span>
+    <span>
+      <strong>{{ wakingUpText | translate }}</strong>
+      <span class="wake-hint">{{ 'The free server sleeps after 15 minutes without visits. The first request can take up to a minute.' | translate }}</span>
+    </span>
+  </div>
+}
+
 <router-outlet />

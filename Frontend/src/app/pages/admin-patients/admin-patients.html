@@ -12,6 +12,21 @@
   </div>
 }
 
+<!-- Week 14 - Amina: the temporary password is shown only once -->
+@if (resetResult(); as r) {
+  <section class="ui-card reset-card" role="status">
+    <div class="ui-card-body">
+      <p class="reset-title">{{ 'Temporary password for' | translate }} {{ r.full_name }} <span class="ui-cell-sub">{{ 'login:' | translate }} {{ r.email }}</span></p>
+      <div class="reset-row">
+        <code class="reset-password">{{ r.temporary_password }}</code>
+        <button type="button" class="ui-btn ui-btn-soft" (click)="copyPassword()">{{ (copied() ? 'Copied' : 'Copy') | translate }}</button>
+        <button type="button" class="ui-btn" (click)="closeReset()">{{ 'Done' | translate }}</button>
+      </div>
+      <p class="ui-hint">{{ 'It is shown only now and is not saved anywhere. Give it to the patient: he logs in with it and sets his own password in Profile → Change password.' | translate }}</p>
+    </div>
+  </section>
+}
+
 <section class="ui-card">
   <div class="ui-card-header">
     <div>
@@ -59,6 +74,8 @@
                 <div class="ui-row-actions">
                   <button type="button" class="ui-btn ui-btn-soft" [disabled]="editingId() === p.patient_id"
                     (click)="startEdit(p)">{{ ('Edit' | translate) }}</button>
+                  <button type="button" class="ui-btn ui-btn-danger" [disabled]="resettingId() === p.patient_id"
+                    (click)="resetPassword(p)">{{ (resettingId() === p.patient_id ? 'Resetting…' : 'Reset password') | translate }}</button>
                 </div>
               </td>
             </tr>

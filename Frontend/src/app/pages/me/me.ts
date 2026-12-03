@@ -8,6 +8,7 @@ import { NotificationService } from '../../services/NotificationService';
 import { AuthService } from '../../services/AuthService';
 import { PhoneCountry, PhoneService } from '../../services/PhoneService';
 import { environment } from '../../../environments/environment';
+import { errorText } from '../../services/http-errors';
 
 const API = environment.apiUrl;
 
@@ -88,12 +89,17 @@ export class Me implements OnInit {
   
   countries = signal<PhoneCountry[]>([]);
 
-  // edit phone
-  editingPhone = signal(false);
+  // Week 14 - Amina: edit own profile (name, phone with country, date of birth).
+  // The same checks as at registration; the server checks everything again (and the phone is unique).
+  editingProfile = signal(false);
+  savingProfile = signal(false);
+  editFullName = '';
+  editBirthDate = '';
   editCountry = 'KZ';
   editPhone = '';
-  phoneError = signal('');
-  phoneSaved = signal(false);
+  profileEditError = signal('');
+  profileSaved = signal(false);
+  today = new Date().toISOString().slice(0, 10); // the latest possible date of birth (max of the date input)
 
   // change password
   oldPassword = '';
@@ -133,17 +139,16 @@ export class Me implements OnInit {
           // with the "session expired" message - nothing else to do here
           return;
         }
-        this.profileError.set(
-          error.status === 0
-            ? 'Cannot reach the server. Your login is still saved; check that the backend is running and retry.'
-            : 'Could not load your profile. Your login is still saved; please retry.'
-        );
+        this.profileError.set(errorText(error, 'Could not load your profile. Your login is still saved; please retry.'));
       }
     });
   }
 
   private loadAppointments() {
-    this.http.get<Appointment[]>(`${API}/me/appointments/`).subscribe((list) => this.appointments.set(list));
+    this.http.get<Appointment[]>(`${API}/me/appointments/`).subscribe({
+      next: (list) => this.appointments.set(list),
+      error: (err) => this.appointmentError.set(errorText(err, 'Could not load your appointments. Please reload the page.'))
+    });
   }
 
   submitReview(appointmentId: number): void {
@@ -161,7 +166,7 @@ export class Me implements OnInit {
         this.loadAppointments();
       },
       error: (err) => {
-        this.reviewError.set(err.error?.detail ?? 'Could not submit your review. Please try again.');
+        this.reviewError.set(errorText(err, 'Could not submit your review. Please try again.'));
         this.submittingReviewId.set(null);
       }
     });
@@ -180,7 +185,7 @@ export class Me implements OnInit {
       },
       error: (err) => {
         this.respondingRebookingId.set(null);
-        this.appointmentError.set(err.error?.detail ?? 'Could not save your decision.');
+        this.appointmentError.set(errorText(err, 'Could not save your decision.'));
       }
     });
   }
@@ -198,7 +203,7 @@ export class Me implements OnInit {
       },
       error: (err) => {
         this.cancellingAppointmentId.set(null);
-        this.appointmentError.set(err.error?.detail ?? 'Failed to cancel the appointment.');
+        this.appointmentError.set(errorText(err, 'Failed to cancel the appointment.'));
       }
     });
   }
@@ -236,7 +241,7 @@ export class Me implements OnInit {
       },
       error: (err) => {
         this.savingReason.set(false);
-        this.appointmentError.set(err.error?.detail ?? 'Could not save the reason. Please try again.');
+        this.appointmentError.set(errorText(err, 'Could not save the reason. Please try again.'));
       }
     });
   }
@@ -260,9 +265,9 @@ export class Me implements OnInit {
         this.rescheduleLoading.set(false);
         this.rescheduleSlots.set(slots.filter((s) => a.status === 'pending' ? s.specialty === a.specialty : s.doctor_id === a.doctor_id));
       },
-      error: () => {
+      error: (err) => {
         this.rescheduleLoading.set(false);
-        this.appointmentError.set('Could not load free times. Please try again.');
+        this.appointmentError.set(errorText(err, 'Could not load free times. Please try again.'));
       }
     });
   }
@@ -290,7 +295,7 @@ export class Me implements OnInit {
         },
         error: (err) => {
           this.savingReschedule.set(false);
-          this.appointmentError.set(err.error?.detail ?? 'Failed to reschedule the appointment.');
+          this.appointmentError.set(errorText(err, 'Failed to reschedule the appointment.'));
         }
       });
   }
@@ -303,33 +308,60 @@ export class Me implements OnInit {
     return this.countries().find((c) => c.country_code === this.editCountry);
   }
 
-  startEditPhone() {
+  startEditProfile() {
     const c = this.contacts();
     if (!c) {
       return;
     }
+    this.editFullName = c.full_name;
+    this.editBirthDate = c.birth_date;
     this.editCountry = c.phone_country.country_code;
     this.editPhone = c.phone.slice(c.phone_country.dial_code.length + 1); // without "+" and the code
-    this.phoneError.set('');
-    this.phoneSaved.set(false);
-    this.editingPhone.set(true);
+    this.profileEditError.set('');
+    this.profileSaved.set(false);
+    this.editingProfile.set(true);
   }
 
-  savePhone() {
-    const c = this.editCountryObj();
-    if (c && !this.phones.isValidLength(c, this.editPhone)) {
-      this.phoneError.set(`For ${c.name} enter ${this.phones.lengthText(c)} digits without the country code.`);
+  cancelEditProfile() {
+    this.editingProfile.set(false);
+    this.profileEditError.set('');
+  }
+
+  saveProfile() {
+    this.profileEditError.set('');
+    // the same checks as on the registration page - only to show the error earlier
+    if (!this.editFullName.trim()) {
+      this.profileEditError.set('Enter the full name (up to 120 characters).');
       return;
     }
+    if (!this.editBirthDate || this.editBirthDate < '1900-01-01' || this.editBirthDate > this.today) {
+      this.profileEditError.set('The date of birth must be between 1900 and today.');
+      return;
+    }
+    const c = this.editCountryObj();
+    if (c && !this.phones.isValidLength(c, this.editPhone)) {
+      this.profileEditError.set(`For ${c.name} enter ${this.phones.lengthText(c)} digits without the country code.`);
+      return;
+    }
+    this.savingProfile.set(true);
     this.http
-      .patch<Profile>(`${API}/me/profile/`, { phone_country: this.editCountry, phone: this.editPhone })
+      .patch<Profile>(`${API}/me/profile/`, {
+        full_name: this.editFullName.trim(),
+        birth_date: this.editBirthDate,
+        phone_country: this.editCountry,
+        phone: this.phones.digits(this.editPhone)
+      })
       .subscribe({
         next: (p) => {
+          this.savingProfile.set(false);
           this.profile.set(p);
-          this.editingPhone.set(false);
-          this.phoneSaved.set(true);
+          this.editingProfile.set(false);
+          this.profileSaved.set(true);
         },
-        error: (err) => this.phoneError.set(err.error?.detail ?? 'Failed to save the phone.')
+        error: (err) => {
+          this.savingProfile.set(false);
+          this.profileEditError.set(errorText(err, 'Could not save your profile. Please try again.'));
+        }
       });
   }
 
@@ -349,7 +381,7 @@ export class Me implements OnInit {
       },
       error: (err) => {
         this.savingPassword.set(false);
-        this.passwordError.set(err.error?.detail ?? 'Failed to change the password.');
+        this.passwordError.set(errorText(err, 'Failed to change the password.'));
       }
     });
   }

@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { EMPTY, Subscription, catchError, switchMap, tap, timer } from 'rxjs';
 import { DoctorService } from '../../services/DoctorService';
 import { AuthService } from '../../services/AuthService';
+import { errorText } from '../../services/http-errors';
 
 interface FreeSlot {
   slot_id: number;
@@ -110,8 +111,8 @@ export class FreeSlots implements OnInit, OnDestroy {
               this.lastUpdated.set(new Date());
               this.errorMessage.set('');
             }),
-            catchError(() => {
-              this.errorMessage.set('Could not load free slots.');
+            catchError((err) => {
+              this.errorMessage.set(errorText(err, 'Could not load free slots.'));
               return EMPTY;
             })
           )
@@ -148,7 +149,7 @@ export class FreeSlots implements OnInit, OnDestroy {
       },
       error: (error) => {
         this.bookingSlotId.set(null);
-        this.errorMessage.set(error.error?.detail ?? 'Could not book the appointment. Please try again.');
+        this.errorMessage.set(errorText(error, 'Could not book the appointment. Please try again.'));
       }
     });
   }
