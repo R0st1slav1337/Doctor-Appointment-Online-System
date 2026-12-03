@@ -46,7 +46,7 @@ jobs:
 
       - name: Create the clinic database from SQL scripts (00-04)
         run: |
-          for f in 00_reset 01_schema 02_functions_views 03_roles 04_seed 05_week13_notifications 05_doctor_reviews 06_week14_schedule 07_week14_doctor_profiles; do
+          for f in 00_reset 01_schema 02_functions_views 03_roles 04_seed 06_week14_schedule 07_week14_doctor_profiles; do
             psql -d clinic -v ON_ERROR_STOP=1 -q -f database/$f.sql
           done
 

@@ -215,7 +215,7 @@ class OwnDataTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         with connection.cursor() as cursor:
-            for name in ('01_schema.sql', '02_functions_views.sql', '04_seed.sql', '05_doctor_reviews.sql',
+            for name in ('01_schema.sql', '02_functions_views.sql', '04_seed.sql',
                          '06_week14_schedule.sql', '07_week14_doctor_profiles.sql'):
                 cursor.execute((DATABASE_DIR / name).read_text(encoding='utf-8-sig'))
 
@@ -697,6 +697,8 @@ class OwnDataTests(TestCase):
         doctors = {d['email']: d for d in client_with().get('/api/doctors/').data}
         nurtaeva = doctors['a.nurtaeva@clinic.test']
         self.assertEqual((nurtaeva['experience_years'], nurtaeva['languages']), (12, 'Kazakh, Russian, English'))
+        self.assertEqual(nurtaeva['education'], 'Kazakh National Medical University')
+        self.assertTrue(nurtaeva['biography'])
 
     def test_admin_edits_doctor_profile(self):
         admin = client_with(self.token_admin)
