@@ -1,5 +1,5 @@
 -- Week 14 - Rostislav: the administrator changes a doctor's weekly schedule.
--- Run after 05_*.sql (on an existing database: run this file once).
+-- Run after 04_seed.sql (on an existing database: run this file once).
 --
 -- After a new schedule is saved, the doctor's FUTURE FREE slots (from tomorrow, never booked) are removed
 -- and generated again from the new schedule. Slots that have an appointment (booked, completed or cancelled)

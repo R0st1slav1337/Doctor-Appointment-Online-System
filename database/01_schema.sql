@@ -28,7 +28,11 @@ CREATE TABLE doctors (
     email                citext       NOT NULL UNIQUE,
     room_number          varchar(10),
     consultation_fee_kzt integer      NOT NULL CHECK (consultation_fee_kzt BETWEEN 0 AND 200000),
-    is_active            boolean      NOT NULL DEFAULT true
+    is_active            boolean      NOT NULL DEFAULT true,
+    experience_years smallint CONSTRAINT doctor_experience_range CHECK (experience_years BETWEEN 0 AND 70),
+    education varchar(200),
+    languages varchar(200),
+    biography varchar(2000)
 );
 
 -- Task 10 - Amina: phone with country selection and longer appointment reason (see check_patient_phone in 02)
@@ -240,3 +244,26 @@ CREATE INDEX ix_slots_doctor_date     ON time_slots(doctor_id, slot_date);
 CREATE INDEX ix_appointments_patient  ON appointments(patient_id, status);
 CREATE INDEX ix_appointments_slot     ON appointments(slot_id);
 CREATE INDEX ix_patients_phone_country ON patients(phone_country);
+CREATE TABLE notifications (
+    notification_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    patient_id integer NOT NULL REFERENCES patients(patient_id),
+    appointment_id integer NOT NULL REFERENCES appointments(appointment_id),
+    kind varchar(20) NOT NULL CHECK (kind IN ('rebooked','cancelled','reminder')),
+    message text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    read_at timestamptz,
+    UNIQUE (appointment_id, kind)
+);
+CREATE INDEX ix_notifications_patient ON notifications(patient_id, created_at DESC);
+
+CREATE TABLE doctor_reviews (
+    review_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    appointment_id integer NOT NULL UNIQUE REFERENCES appointments(appointment_id),
+    patient_id integer NOT NULL REFERENCES patients(patient_id),
+    doctor_id integer NOT NULL REFERENCES doctors(doctor_id),
+    rating smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment varchar(1000) NOT NULL CHECK (char_length(trim(comment)) > 0),
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX ix_doctor_reviews_doctor ON doctor_reviews(doctor_id);

@@ -265,6 +265,7 @@ RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     old_booking record;
     replacement_slot integer;
+    replacement_id integer;
 BEGIN
     IF OLD.is_active AND NOT NEW.is_active THEN
         -- Preserve original appointment rows as cancelled history.
@@ -289,6 +290,7 @@ BEGIN
             WHERE other_doctor.doctor_id <> NEW.doctor_id
               AND other_doctor.is_active
               AND sp.is_active
+              AND NOT EXISTS (SELECT 1 FROM doctor_unavailability u WHERE u.doctor_id = candidate.doctor_id AND candidate.slot_date BETWEEN u.start_date AND u.end_date)
               AND other_doctor.specialty_id = NEW.specialty_id
               AND (candidate.slot_date + candidate.start_time) > clinic_now()
               AND (candidate.slot_date + candidate.start_time) >=
@@ -312,13 +314,22 @@ BEGIN
             IF replacement_slot IS NOT NULL THEN
                 -- Insert in the same transaction: failure rolls back deactivation.
                 INSERT INTO appointments (patient_id, slot_id, status, reason, rebooking_status)
-                VALUES (old_booking.patient_id, replacement_slot, 'pending', old_booking.reason, 'pending');
+                VALUES (old_booking.patient_id, replacement_slot, 'pending', old_booking.reason, 'pending')
+                RETURNING appointment_id INTO replacement_id;
+                INSERT INTO notifications(patient_id, appointment_id, kind, message)
+                VALUES (old_booking.patient_id, replacement_id, 'rebooked',
+                        'Your appointment was moved to another doctor. Please confirm or choose another time.');
+            ELSE
+                INSERT INTO notifications(patient_id, appointment_id, kind, message)
+                VALUES (old_booking.patient_id, old_booking.appointment_id, 'cancelled',
+                        'Your appointment was cancelled because your doctor is unavailable. Please book another appointment.');
             END IF;
             -- No suitable slot: old booking remains cancelled, no invented replacement.
         END LOOP;
     END IF;
     RETURN NEW;
 END $$;
+
 
 DROP TRIGGER IF EXISTS trg_cancel_future_bookings_on_deactivation ON doctors;
 CREATE TRIGGER trg_cancel_future_bookings_on_deactivation
@@ -393,3 +404,16 @@ JOIN patients p          ON p.patient_id = a.patient_id
 JOIN time_slots t        ON t.slot_id = h.new_slot_id
 JOIN doctors d           ON d.doctor_id = t.doctor_id
 LEFT JOIN time_slots ot  ON ot.slot_id = h.old_slot_id AND h.old_slot_id <> h.new_slot_id;   -- only if the time changed
+
+-- Generate tomorrow's reminders when a patient opens the site; unique key prevents duplicates.
+CREATE OR REPLACE FUNCTION generate_patient_reminders(p_patient_id integer)
+RETURNS void LANGUAGE sql AS $$
+    INSERT INTO notifications(patient_id, appointment_id, kind, message)
+    SELECT a.patient_id, a.appointment_id, 'reminder',
+           'Tomorrow you have an appointment with ' || d.full_name || ' on ' || to_char(t.slot_date, 'DD.MM.YYYY') || ' at ' || to_char(t.start_time, 'HH24:MI') || '.'
+    FROM appointments a JOIN time_slots t ON t.slot_id = a.slot_id
+    JOIN doctors d ON d.doctor_id = t.doctor_id
+    WHERE a.patient_id = p_patient_id AND a.status = 'booked'
+      AND t.slot_date = clinic_today() + 1
+    ON CONFLICT (appointment_id, kind) DO NOTHING;
+$$;

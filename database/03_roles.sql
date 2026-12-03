@@ -27,12 +27,7 @@ GRANT USAGE ON SCHEMA public, extensions TO clinic_app, clinic_report;
 -- Allow the application to manage doctor leave requests.
 -- Application: read and write what it needs, but no DELETE and no schema changes.
 GRANT SELECT, INSERT, UPDATE ON patients, doctors, specialties, time_slots, appointments, weekly_schedules, doctor_unavailability, doctor_leave_requests TO clinic_app;
-DO $$
-BEGIN
-    IF to_regclass('public.doctor_reviews') IS NOT NULL THEN
-        EXECUTE 'GRANT SELECT, INSERT ON doctor_reviews TO clinic_app';
-    END IF;
-END $$;
+GRANT SELECT, INSERT ON doctor_reviews TO clinic_app;
 
 GRANT SELECT ON v_free_slots, v_doctor_load TO clinic_app;
 GRANT SELECT ON phone_countries TO clinic_app, clinic_report;
@@ -63,12 +58,8 @@ REVOKE DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM clinic_app;
 -- 00_reset.sql gives everybody CREATE in the schema; the app and the reports must not create their own tables.
 REVOKE CREATE ON SCHEMA public FROM PUBLIC, clinic_app, clinic_report;
 
--- Week 13: preserve notification permissions if roles are reapplied.
-DO $$ BEGIN
-    IF to_regclass('public.notifications') IS NOT NULL THEN
-        GRANT SELECT, INSERT, UPDATE ON notifications TO clinic_app;
-    END IF;
-END $$;
+GRANT SELECT, INSERT, UPDATE ON notifications TO clinic_app;
+GRANT EXECUTE ON FUNCTION generate_patient_reminders(integer) TO clinic_app;
 
 -- Week 13 - Amina: change history. The site can only READ it (admin page). Rows are written by the database
 -- trigger (SECURITY DEFINER), so the site cannot add fake rows, change or delete history.
