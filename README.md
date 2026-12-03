@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Lecture time | 09:00-12:00 |
-| Group number and name |  |
+| Lecture time | Fri 09:00-12:00 |
+| Group number and name | 13 Ogurchiki |
 | Team number | 13 |
 | Project name | Online Doctor Appointment System |
 | Live site | https://online-doctor-appointment-web.onrender.com |
@@ -212,14 +212,14 @@ without CREATE ROLE (roles stay, they are not part of the schema).
 check that `99_tests.sql` gives `failed = 0`.
 </details>
 
-## Task 10: who did what
+## Week 10: who did what
 - Weekly doctor schedules with lunch break and slot generation (`weekly_schedules`, `generate_slots`) - 24B031715
 - Doctor deactivation with automatic rebooking - 24B031732
 - Phone with country selection and longer appointment reason - 24B032027
 - Automatic refresh of the doctors list and free slots (every 30 seconds) - 24B031974
 - Role rules, README, merge of the above into one schema - 24B031854
 
-## Task 11: who did what
+## Week 11: who did what
 - Password storage and account security (Argon2, one place for the hash, login attempt limit, server logout,
   password change), phone country on the frontend, profile with contacts and own appointments with the reason - 24B032027
   (`api/throttles.py`, `services/PhoneService.ts`, `pages/me`)
