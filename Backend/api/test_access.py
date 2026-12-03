@@ -26,6 +26,9 @@ DATABASE_DIR = Path(__file__).resolve().parents[2] / 'database'
 
 # endpoint -> roles that may use it. Everybody else: 403; without login: 401.
 PROTECTED = [
+    ('get', '/api/me/notifications/', {'patient'}),
+    ('post', '/api/me/notifications/1/read/', {'patient'}),
+    ('post', '/api/me/appointments/alternative/', {'patient'}),
     ('post', '/api/appointments/', {'patient'}),
     ('get', '/api/me/appointments/', {'patient'}),
     ('post', '/api/me/appointments/cancel/', {'patient'}),
@@ -56,6 +59,9 @@ PROTECTED = [
     ('get', '/api/admin/leave/', {'admin'}),
     ('post', '/api/admin/leave/review/', {'admin'}),
     ('get', '/api/reports/doctor-load/', {'admin', 'manager'}),
+    ('get', '/api/reports/doctors/', {'admin', 'manager'}),
+    ('get', '/api/reports/doctor-load/download/', {'admin', 'manager'}),
+    ('post', '/api/me/reviews/', {'patient'}),
     ('get', '/api/doctor/today/', {'doctor'}),
     ('post', '/api/doctor/appointments/mark/', {'doctor'}),
     ('get', '/api/doctor/leave/', {'doctor'}),

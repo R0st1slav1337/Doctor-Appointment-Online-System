@@ -3,29 +3,57 @@
     <div>
       <p class="eyebrow">CLINIC MANAGEMENT</p>
       <h1>Manager Dashboard</h1>
-      <p class="subtitle">Doctor schedule workload starting today.</p>
+      <p class="subtitle">Appointment and doctor workload reports for the selected period.</p>
     </div>
     <div class="header-actions">
-      <button class="download-button" type="button" [disabled]="downloading()" (click)="downloadReport()">
+      <button class="download-button" type="button" [disabled]="downloading() || loading()" (click)="downloadReport()">
         {{ downloading() ? 'Preparing Excel…' : 'Download Excel' }}
       </button>
-      <span class="live-badge"><span></span> Schedule data</span>
+      <span class="live-badge"><span></span> Live database</span>
     </div>
   </header>
+
+  <section class="filter-panel" aria-label="Report filters">
+    <label>
+      <span>From</span>
+      <input type="date" name="date-from" [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event)">
+    </label>
+    <label>
+      <span>To</span>
+      <input type="date" name="date-to" [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event)">
+    </label>
+    <label class="doctor-filter">
+      <span>Doctor</span>
+      <select name="doctor" [ngModel]="doctorFilter()" (ngModelChange)="doctorFilter.set($event)">
+        <option value="">All doctors</option>
+        @for (doctor of doctors(); track doctor.doctor_id) {
+          <option [value]="doctor.doctor_id">{{ doctor.full_name }}</option>
+        }
+      </select>
+    </label>
+    <div class="filter-actions">
+      <button class="apply-button" type="button" (click)="applyFilters()">Apply filters</button>
+      <button class="reset-button" type="button" (click)="resetFilters()">Reset</button>
+    </div>
+  </section>
+
+  <p class="period-caption">Showing {{ dateFrom() }} to {{ dateTo() }}
+    @if (doctorFilter()) { · {{ selectedDoctorName() }} } @else { · all doctors }
+  </p>
 
   @if (errorMessage()) {
     <p class="report-error" role="alert">{{ errorMessage() }}</p>
   }
 
   @if (loading()) {
-    <div class="report-state">Loading metrics…</div>
+    <div class="report-state">Loading report…</div>
   } @else if (!errorMessage()) {
-    <section class="metric-grid" aria-label="Key metrics">
+    <section class="metric-grid" aria-label="Key metrics for selected period">
       <article class="metric-card">
         <span class="metric-icon blue">◷</span>
-        <p>Booked appointments</p>
-        <strong>{{ totalBooked() }}</strong>
-        <small>active bookings</small>
+        <p>Appointments</p>
+        <strong>{{ totalAppointments() }}</strong>
+        <small>all statuses in selected period</small>
       </article>
       <article class="metric-card">
         <span class="metric-icon violet">▦</span>
@@ -35,54 +63,90 @@
       </article>
       <article class="metric-card">
         <span class="metric-icon green">↗</span>
-        <p>Average workload</p>
+        <p>Average utilization</p>
         <strong>{{ averageLoad() }}<em>%</em></strong>
-        <small>booked slots as a share of all slots</small>
+        <small>completed, booked and pending visits</small>
       </article>
       <article class="metric-card">
-        <span class="metric-icon orange">★</span>
-        <p>Highest workload</p>
-        @if (busiestDoctor(); as busiest) {
-          <strong class="leader-value">{{ percent(busiest) }}<em>%</em></strong>
-          <small class="leader-name">{{ busiest.doctor_name }}</small>
-        } @else {
-          <strong>—</strong><small>No data yet</small>
-        }
+        <span class="metric-icon orange">↶</span>
+        <p>Cancelled appointments</p>
+        <strong>{{ totalCancelled() }}</strong>
+        <small>in selected period</small>
       </article>
     </section>
 
-    <section class="report-panel">
+    <section class="report-panel chart-panel">
       <div class="panel-heading">
         <div>
-          <h2>Workload by doctor</h2>
-          <p>Booked slots compared with total schedule capacity</p>
+          <h2>Appointments by doctor</h2>
+          <p>Status counts for the selected date range</p>
         </div>
         <span class="doctor-count">{{ rows().length }} doctors</span>
       </div>
+      @if (rows().length) {
+        <div class="chart-content" role="img" aria-label="Stacked bar chart of appointment statuses by doctor">
+          <div class="chart-legend">
+            @for (status of chartStatuses; track status.key) {
+              <span><i [class]="'legend-swatch ' + status.key"></i>{{ status.label }}</span>
+            }
+          </div>
+          <div class="chart-rows">
+            @for (row of rows(); track row.doctor_id) {
+              <div class="chart-row">
+                <span class="chart-doctor" [title]="row.doctor_name">{{ row.doctor_name }}</span>
+                <div class="chart-track" [attr.aria-label]="row.doctor_name + ': ' + appointmentCount(row) + ' appointments'">
+                  @for (status of chartStatuses; track status.key) {
+                    <span [class]="'chart-segment ' + status.key"
+                      [style.width.%]="segmentWidth(row, status.key)"
+                      [attr.title]="status.label + ': ' + statusCount(row, status.key)"></span>
+                  }
+                </div>
+                <b class="chart-total">{{ appointmentCount(row) }}</b>
+              </div>
+            }
+          </div>
+          @if (maxDoctorAppointments() > 0) {
+            <div class="chart-scale"><span>0</span><span>Bars scaled to {{ maxDoctorAppointments() }} appointments</span></div>
+          }
+        </div>
+      } @else {
+        <div class="report-state empty-state"><b>No doctors found</b></div>
+      }
+    </section>
 
+    <section class="report-panel table-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Report details</h2>
+          <p>Aggregated appointment statuses and schedule capacity</p>
+        </div>
+      </div>
       @if (rows().length) {
         <div class="table-scroll">
           <table>
-            <thead><tr><th>Doctor</th><th>Appointments</th><th>Slots</th><th>Workload</th><th>Level</th></tr></thead>
+            <thead>
+              <tr><th>Doctor</th><th>Slots</th><th>Booked</th><th>Pending</th><th>Completed</th><th>Cancelled</th><th>No-show</th><th>Utilization</th></tr>
+            </thead>
             <tbody>
-              @for (r of rows(); track r.doctor_id) {
+              @for (row of rows(); track row.doctor_id) {
                 <tr>
-                  <td><span class="doctor-avatar">{{ r.doctor_name.charAt(0) }}</span><span class="doctor-name">{{ r.doctor_name }}</span></td>
-                  <td class="number-cell">{{ r.booked_appointments }}</td>
-                  <td class="number-cell muted-cell">{{ r.total_slots }}</td>
-                  <td class="load-cell">
-                    <div class="load-line"><span class="load-track"><span [style.width.%]="percent(r)" [class.high-load]="percent(r) >= 80"></span></span><b>{{ percent(r) }}%</b></div>
-                  </td>
-                  <td><span class="load-status" [class.status-high]="percent(r) >= 80" [class.status-medium]="percent(r) >= 50 && percent(r) < 80">{{ utilizationLabel(r) }}</span></td>
+                  <td><span class="doctor-avatar">{{ row.doctor_name.charAt(0) }}</span><span class="doctor-name">{{ row.doctor_name }}</span></td>
+                  <td class="number-cell muted-cell">{{ row.total_slots }}</td>
+                  <td class="number-cell">{{ row.booked_appointments }}</td>
+                  <td class="number-cell">{{ row.pending_appointments }}</td>
+                  <td class="number-cell">{{ row.completed_appointments }}</td>
+                  <td class="number-cell">{{ row.cancelled_appointments }}</td>
+                  <td class="number-cell">{{ row.no_show_appointments }}</td>
+                  <td><span class="load-status" [class.status-high]="percent(row) >= 80" [class.status-medium]="percent(row) >= 50 && percent(row) < 80">{{ percent(row) }}% · {{ utilizationLabel(row) }}</span></td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
       } @else {
-        <div class="report-state empty-state"><span>▤</span><b>No schedule data available</b><p>Doctor workload will appear here when schedule slots are available.</p></div>
+        <div class="report-state empty-state"><b>No doctors found</b></div>
       }
-      <footer class="panel-footnote">Only aggregated data is shown. Patient information is not displayed.</footer>
+      <footer class="panel-footnote">Only aggregated data is shown. Patient names and visit reasons are not included.</footer>
     </section>
   }
 </main>
