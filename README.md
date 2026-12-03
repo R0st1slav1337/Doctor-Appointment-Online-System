@@ -2,13 +2,56 @@
 
 Angular (frontend) + Django REST Framework (backend) + PostgreSQL.
 
+Patients find a doctor and book a free time online; doctors see their patients and mark visit results;
+the clinic administrator manages appointments, patients, doctors and schedules; the manager sees workload reports.
+The site is available in English, Russian and Kazakh (switcher in the menu). Live version: see "Deploy" below.
+
+## Features by role
+| Role | What they can do | Pages |
+|---|---|---|
+| Guest | See the doctors with ratings and reviews, a doctor's professional profile, free times; register as a patient | `/`, `/doctors/:id`, `/free-slots`, `/register` |
+| Patient | Book a free time with a reason for the visit; see, cancel and reschedule own appointments (same doctor); edit the reason of a future appointment; answer an automatic rebooking (approve, decline, choose another doctor or time); notifications (bell); rate a completed visit; edit own name, phone and date of birth; change the password | `/free-slots`, `/me` |
+| Doctor | Today's patients with the reason, mark a visit completed or no-show; look at any other day (tomorrow first); request vacation, sick leave or a day off | `/doctor/dashboard` |
+| Administrator | Admin panel with tabs: **Appointments** (book for a patient, reschedule to the same doctor or a doctor of the same specialty, cancel), **Patients** (search, edit data, reset the password), **Doctors** (add, edit card and professional information, weekly schedule with lunch, deactivate and activate), **Leave requests** (approve or reject), **History** (every change of every appointment, search by patient, doctor, specialty, type of change and dates); reports | `/admin/...`, `/reports` |
+| Manager | Read-only workload reports: date and doctor filters, status chart, Excel download; no patient names or visit reasons | `/reports` |
+
+Who may do what, in detail: [ROLES.md](ROLES.md). Every rule is checked by the server, the menu only hides links.
+
+## Project structure
+```
+Backend/                      Django REST API
+  config/                     settings (environment variables), main urls, JSON error pages
+  api/views.py                patients, booking, admin panel, doctors, schedules, reports
+  api/doctor_dashboard.py     doctor's day, visit results, leave requests
+  api/notifications.py        patient notifications and alternative times
+  api/authentication.py       token login with expiry, app.user for the history trigger
+  api/roles.py                role_required: patient, doctor, admin, manager
+  api/models.py               Django models of the SQL tables (managed = False)
+  api/test_*.py, api/tests.py Django tests
+  api/management/commands/    create_staff (admin/manager accounts), setup_roles (demo users, DB rights)
+Frontend/src/app/             Angular (standalone components, every page except home is lazy-loaded)
+  pages/                      one folder per page; admin-layout holds the admin panel tabs
+  services/                   auth and route guard, HTTP error texts, server wake-up banner, phones
+  i18n/                       en / ru / kk dictionaries and the translate pipe
+database/                     PostgreSQL: the schema is created by these files, not by Django
+  01_schema.sql               tables, constraints, indexes
+  02_functions_views.sql      booking, cancel, reschedule, slot generation, triggers (deactivation, history), views
+  03_roles.sql                limited database roles clinic_app (the site) and clinic_report
+  04_seed.sql                 demo specialties, doctors, patients, schedules, slots
+  06_week14_schedule.sql      rebuilding free slots after a schedule change
+  07_week14_doctor_profiles.sql  doctors' professional information
+  99_tests.sql                SQL tests (constraints, functions, rights)
+.github/workflows/ci.yml      checks every Pull Request: SQL tests, Django tests, Angular build
+```
+
 ## Requirements
-Python 3.12+, Node.js 20+, Angular CLI (`npm install -g @angular/cli`), PostgreSQL, Git.
+Python 3.12+, Node.js 22, Angular CLI (`npm install -g @angular/cli`), PostgreSQL, Git.
 
 ## 1. Database
 1. Create an empty database `clinic` (DataGrip or `psql -U postgres -c "CREATE DATABASE clinic"`).
 2. Run in `clinic`, strictly in this order (each file as a whole script):
-   `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql`, `database/04_seed.sql`, then `database/05_doctor_reviews.sql` and `database/05_week13_notifications.sql`, then `database/06_week14_schedule.sql` and `database/07_week14_doctor_profiles.sql`.
+   `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql`, `database/04_seed.sql`,
+   `database/06_week14_schedule.sql`, `database/07_week14_doctor_profiles.sql`.
    `03_roles.sql` creates the limited role `clinic_app` that the app runs as (see "Backend"). Run it after `02`.
 3. Check: run `database/99_tests.sql`. It must end with `failed = 0`. Test data is rolled back.
 4. The database changed after a `git pull`? Recreate it: run `database/00_reset.sql` (deletes everything), then steps 2-3 again.
@@ -23,7 +66,7 @@ What the database does by itself:
   appointments are kept. Booking an inactive doctor is rejected. The patient gets a notification on the site
   (bell in the menu) and can approve the new time, decline it or choose another time.
 - **Phone:** stored as `+` and digits (E.164); the country is chosen from `phone_countries` and the length is checked per country.
-- **Doctor reviews:** after a doctor marks an appointment completed, its patient can leave one 1–5 star rating and a written review. The home page displays the average and recent comments. On an existing database, run `database/05_doctor_reviews.sql` once.
+- **Doctor reviews:** after a doctor marks an appointment completed, its patient can leave one 1–5 star rating and a written review. The home page displays the average and recent comments.
 - **Passwords:** never stored in the clinic tables. The only copy is a salted Argon2id hash in the Django login account
   (`auth_user.password`). Login: max 5 attempts per minute per IP (429 after that, the login page shows a countdown).
   Log out deletes the token on the server. A login token is valid for 24 hours (`TOKEN_TTL_HOURS`), then the site asks to
@@ -59,6 +102,14 @@ npm install
 ng serve
 ```
 Open http://localhost:4200 - you should see the list of doctors.
+
+## Running tests
+| What | How | What it checks |
+|---|---|---|
+| SQL tests | run `database/99_tests.sql` in `clinic` | constraints, booking/cancel/reschedule functions, slot generation, deactivation, rights of `clinic_app`, read-only history; must end with `failed = 0` |
+| Django tests | `cd Backend`, then `python manage.py test api` | 401/403 for every endpoint (a new endpoint missing from the access lists fails), own data only, admin panel, schedules, profiles, password reset, reports, history search |
+| Frontend tests | `cd Frontend`, then `npx ng test --watch=false` | the server wake-up interceptor |
+| Everything at once | open a Pull Request | GitHub Actions creates a fresh database from the SQL files, runs the SQL and Django tests and builds Angular |
 
 ## 4. Deploy (Render + Neon)
 The deploy is maintained by **Rostislav**. Please do not change anything in the Render or Neon dashboards yourself.
@@ -98,7 +149,7 @@ CREATE ROLE clinic_app LOGIN PASSWORD '<strong password 1>';
 CREATE ROLE clinic_report LOGIN PASSWORD '<strong password 2>';
 GRANT clinic_app TO neondb_owner;   -- lets 99_tests.sql check clinic_app with SET ROLE
 ```
-Then run `01`, `02`, `03`, `04` as whole scripts (Script mode) and `99_tests.sql`: it must end with `failed = 0`.
+Then run `01`, `02`, `03`, `04`, `06`, `07` as whole scripts (Script mode) and `99_tests.sql`: it must end with `failed = 0`.
 
 **2. Django tables and demo users** (as the owner, from your computer, in a separate terminal):
 ```
@@ -155,6 +206,10 @@ check that `99_tests.sql` gives `failed = 0`.
   editing the doctor profile, reactivating doctors, login block for deactivated doctors - Rostislav
 - Change history of appointments (`appointment_audit`, admin page "History"), security settings for the real
   server (`check --deploy` clean), test that every endpoint is in the access lists, section "Security" below - Amina
+- Public doctor profile page, new interface of the doctor cards, more doctors in the demo data - Gulsezim
+- Notifications for patients (bell in the menu): rebooking, cancellation, reminder the day before;
+  choosing another doctor or time after a rebooking - Zhanerke
+- Excel download of the workload report, patient ratings and reviews of completed visits - Altynai
 
 ## Week 14: who did what
 - Admin panel split into tabs (`pages/admin-layout`): Appointments, Patients, Doctors, Leave requests, History - Rostislav
@@ -190,6 +245,10 @@ check that `99_tests.sql` gives `failed = 0`.
   expired session. - Amina
 - Tests: `api/test_access.py` (profile edit rules, reset password flow, JSON 404), `services/ServerStatus.spec.ts`
   (`npx ng test --watch=false`) - Amina
+- Multi-language site: English, Russian, Kazakh (`i18n/`, switcher in the menu, the choice is remembered) - Gulsezim
+- Reports: date and doctor filters, appointments by status, stacked bar chart, Excel with the same filters - Altynai
+- Database files merged into one schema: the `05_*` files (reviews, notifications) are now part of `01`-`03`;
+  a doctor on leave is no longer chosen for automatic rebooking - Zhanerke
 
 ## Security (how it works)
 Every request to the API goes through the same checks, from the browser down to the database:
