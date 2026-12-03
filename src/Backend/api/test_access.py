@@ -674,9 +674,11 @@ class OwnDataTests(TestCase):
         self.assertIn(self.appointment_a, [row['appointment_id'] for row in response.data['booked_outside']])
 
         with connection.cursor() as cursor:
-            # no free slots of doctor 1 on the day off any more
+            # no free slots of doctor 1 on the day off any more (from tomorrow: today's slots are not rebuilt,
+            # so the test does not depend on which weekday it runs)
             cursor.execute("""SELECT count(*) FROM v_free_slots
-                              WHERE doctor_id = 1 AND EXTRACT(ISODOW FROM slot_date) = %s""", [booked_weekday])
+                              WHERE doctor_id = 1 AND EXTRACT(ISODOW FROM slot_date) = %s
+                                AND slot_date > clinic_today()""", [booked_weekday])
             self.assertEqual(cursor.fetchone()[0], 0)
             # Saturday: 10:00-12:00 = 4 slots of 30 minutes per Saturday in the next 14 days
             cursor.execute("""SELECT DISTINCT start_time::text FROM v_free_slots
