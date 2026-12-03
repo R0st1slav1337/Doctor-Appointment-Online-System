@@ -39,15 +39,15 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: Backend/requirements.txt
+          cache-dependency-path: src/Backend/requirements.txt
 
       - name: Install Python packages
-        run: pip install -r Backend/requirements.txt
+        run: pip install -r src/Backend/requirements.txt
 
-      - name: Create the clinic database from SQL scripts (00-04)
+      - name: Create the clinic database from SQL scripts and demo data
         run: |
-          for f in 00_reset 01_schema 02_functions_views 03_roles 04_seed 06_week14_schedule 07_week14_doctor_profiles; do
-            psql -d clinic -v ON_ERROR_STOP=1 -q -f database/$f.sql
+          for f in database/00_reset database/01_schema database/02_functions_views database/03_roles seed/04_seed database/06_week14_schedule database/07_week14_doctor_profiles; do
+            psql -d clinic -v ON_ERROR_STOP=1 -q -f $f.sql
           done
 
       - name: SQL tests (database/99_tests.sql)
@@ -57,7 +57,7 @@ jobs:
           if grep -E '^FAIL|ERROR' sql_tests.txt; then exit 1; fi
 
       - name: Django tests
-        working-directory: Backend
+        working-directory: src/Backend
         run: python manage.py test api
 
   frontend:
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: Frontend
+        working-directory: src/Frontend
     steps:
       - uses: actions/checkout@v5
 
@@ -73,7 +73,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: Frontend/package-lock.json
+          cache-dependency-path: src/Frontend/package-lock.json
 
       - name: Install packages
         run: npm ci

@@ -19,7 +19,7 @@ Who may do what, in detail: [ROLES.md](ROLES.md). Every rule is checked by the s
 
 ## Project structure
 ```
-Backend/                      Django REST API
+src/Backend/                  Django REST API
   config/                     settings (environment variables), main urls, JSON error pages
   api/views.py                patients, booking, admin panel, doctors, schedules, reports
   api/doctor_dashboard.py     doctor's day, visit results, leave requests
@@ -29,7 +29,7 @@ Backend/                      Django REST API
   api/models.py               Django models of the SQL tables (managed = False)
   api/test_*.py, api/tests.py Django tests
   api/management/commands/    create_staff (admin/manager accounts), setup_roles (demo users, DB rights)
-Frontend/src/app/             Angular (standalone components, every page except home is lazy-loaded)
+src/Frontend/src/app/         Angular (standalone components, every page except home is lazy-loaded)
   pages/                      one folder per page; admin-layout holds the admin panel tabs
   services/                   auth and route guard, HTTP error texts, server wake-up banner, phones
   i18n/                       en / ru / kk dictionaries and the translate pipe
@@ -37,10 +37,11 @@ database/                     PostgreSQL: the schema is created by these files, 
   01_schema.sql               tables, constraints, indexes
   02_functions_views.sql      booking, cancel, reschedule, slot generation, triggers (deactivation, history), views
   03_roles.sql                limited database roles clinic_app (the site) and clinic_report
-  04_seed.sql                 demo specialties, doctors, patients, schedules, slots
   06_week14_schedule.sql      rebuilding free slots after a schedule change
   07_week14_doctor_profiles.sql  doctors' professional information
   99_tests.sql                SQL tests (constraints, functions, rights)
+seed/04_seed.sql              demo data: specialties, doctors, patients, schedules, slots
+docs/                         aim, objectives, competitors, SWOT, use-case, ER and architecture diagrams
 .github/workflows/ci.yml      checks every Pull Request: SQL tests, Django tests, Angular build
 ```
 
@@ -50,7 +51,7 @@ Python 3.12+, Node.js 22, Angular CLI (`npm install -g @angular/cli`), PostgreSQ
 ## 1. Database
 1. Create an empty database `clinic` (DataGrip or `psql -U postgres -c "CREATE DATABASE clinic"`).
 2. Run in `clinic`, strictly in this order (each file as a whole script):
-   `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql`, `database/04_seed.sql`,
+   `database/01_schema.sql`, `database/02_functions_views.sql`, `database/03_roles.sql`, `seed/04_seed.sql`,
    `database/06_week14_schedule.sql`, `database/07_week14_doctor_profiles.sql`.
    `03_roles.sql` creates the limited role `clinic_app` that the app runs as (see "Backend"). Run it after `02`.
 3. Check: run `database/99_tests.sql`. It must end with `failed = 0`. Test data is rolled back.
@@ -76,7 +77,7 @@ What the database does by itself:
 
 ## 2. Backend
 ```
-cd Backend
+cd src/Backend
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
@@ -91,13 +92,13 @@ Without the `DB_USER` line the site still works as `postgres` - fine for a quick
 Check: http://127.0.0.1:8000/api/doctors/
 Demo logins (password `Clinic12345`): `a@mail.test` (patient), `a.nurtaeva@clinic.test` (doctor), `admin@clinic.test` (admin), `manager@clinic.test` (manager). Development only.
 To create a new admin or manager, run `python manage.py create_staff`.
-Environment variables (all optional on your computer, needed on a real server):
+Environment variables (all optional on your computer, needed on a real server; full list with comments: [.env.example](.env.example)):
 `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`,
 `DJANGO_ALLOWED_HOSTS` (comma-separated), `CORS_ALLOWED_ORIGINS` (comma-separated frontend addresses).
 
 ## 3. Frontend (second terminal)
 ```
-cd Frontend
+cd src/Frontend
 npm install
 ng serve
 ```
@@ -107,8 +108,8 @@ Open http://localhost:4200 - you should see the list of doctors.
 | What | How | What it checks |
 |---|---|---|
 | SQL tests | run `database/99_tests.sql` in `clinic` | constraints, booking/cancel/reschedule functions, slot generation, deactivation, rights of `clinic_app`, read-only history; must end with `failed = 0` |
-| Django tests | `cd Backend`, then `python manage.py test api` | 401/403 for every endpoint (a new endpoint missing from the access lists fails), own data only, admin panel, schedules, profiles, password reset, reports, history search |
-| Frontend tests | `cd Frontend`, then `npx ng test --watch=false` | the server wake-up interceptor |
+| Django tests | `cd src/Backend`, then `python manage.py test api` | 401/403 for every endpoint (a new endpoint missing from the access lists fails), own data only, admin panel, schedules, profiles, password reset, reports, history search |
+| Frontend tests | `cd src/Frontend`, then `npx ng test --watch=false` | the server wake-up interceptor |
 | Everything at once | open a Pull Request | GitHub Actions creates a fresh database from the SQL files, runs the SQL and Django tests and builds Angular |
 
 ## 4. Deploy (Render + Neon)
@@ -149,7 +150,7 @@ CREATE ROLE clinic_app LOGIN PASSWORD '<strong password 1>';
 CREATE ROLE clinic_report LOGIN PASSWORD '<strong password 2>';
 GRANT clinic_app TO neondb_owner;   -- lets 99_tests.sql check clinic_app with SET ROLE
 ```
-Then run `01`, `02`, `03`, `04`, `06`, `07` as whole scripts (Script mode) and `99_tests.sql`: it must end with `failed = 0`.
+Then run `database/01`, `02`, `03`, `seed/04`, `database/06`, `07` as whole scripts (Script mode) and `99_tests.sql`: it must end with `failed = 0`.
 
 **2. Django tables and demo users** (as the owner, from your computer, in a separate terminal):
 ```
@@ -160,14 +161,14 @@ python manage.py setup_roles
 The warning about `api` models and `makemigrations` is expected (`managed = False`): do not run `makemigrations`.
 Close the terminal afterwards so that `runserver` uses the local database again.
 
-**3. API: Render Web Service.** Root `Backend`, build `pip install -r requirements.txt`,
+**3. API: Render Web Service.** Root `src/Backend`, build `pip install -r requirements.txt`,
 start `gunicorn config.wsgi:application`, region Frankfurt. Environment: `PYTHON_VERSION=3.12.7`, `DB_HOST`,
 `DB_NAME=neondb`, `DB_USER=clinic_app`, `DB_PASSWORD=<strong password 1>`, `DB_SSLMODE=require`,
 `DJANGO_SECRET_KEY` (random), `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS=<api host>.onrender.com`,
 `CORS_ALLOWED_ORIGINS=https://<website host>.onrender.com`. Render may add a suffix to the name (`-bwq8`):
 use the real address.
 
-**4. Website: Render Static Site.** Root `Frontend`, publish directory `dist/Frontend/browser`, build:
+**4. Website: Render Static Site.** Root `src/Frontend`, publish directory `dist/Frontend/browser`, build:
 ```
 npm ci && sed -i "s#http://127.0.0.1:8000/api#$API_URL#" src/environments/environment.ts && npx ng build
 ```

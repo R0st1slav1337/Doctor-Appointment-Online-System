@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+from django.core.management.utils import get_random_secret_key
 from pathlib import Path
 import os
 
@@ -22,11 +23,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 # Task 11 - Amina: secrets are read from environment variables, like DB_PASSWORD.
-# The fallback key is for local development only; on a real server set DJANGO_SECRET_KEY.
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-cxaa9ncevn*&dvq4nme+w*!%(&g$7nv^tn-=^(6y7p6y7%q0mi',
-)
+# No key in the repository: locally a random development key is made at start; on a real server set DJANGO_SECRET_KEY.
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY') or 'django-insecure-' + get_random_secret_key()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'   # set DJANGO_DEBUG=0 on a real server
