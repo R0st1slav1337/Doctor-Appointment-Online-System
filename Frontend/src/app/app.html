@@ -1,61 +1,123 @@
 
-<nav class="app-nav" aria-label="Main navigation">
-  <a class="brand" routerLink="/" aria-label="Clinic home">
+<nav class="app-nav" [attr.aria-label]="('Main navigation' | translate)">
+  <a class="brand" routerLink="/" [attr.aria-label]="('Clinic home' | translate)">
     <span class="brand-mark">+</span>
     <span>ClinicCare</span>
   </a>
 
   <div class="nav-links">
-    <a class="nav-link" routerLink="/">Doctors</a>
-    <a class="nav-link" routerLink="/free-slots">Free Slots</a>
+    <a class="nav-link" routerLink="/">
+      {{ 'nav.doctors' | translate }}
+    </a>
+
+    <a class="nav-link" routerLink="/free-slots">
+      {{ 'nav.freeSlots' | translate }}
+    </a>
 
     <!-- Week 12 - Gulsezim -->
-    <!-- Show Doctor Dashboard link only to logged-in doctors. -->
     @if (auth.isLoggedIn() && auth.role() === 'doctor') {
       <a class="nav-link" routerLink="/doctor/dashboard">
-        Doctor Dashboard
+        {{ 'nav.dashboard' | translate }}
       </a>
     }
   </div>
 
   @if (auth.isLoggedIn()) {
     <div class="nav-actions">
-      <a class="nav-link" routerLink="/me">Profile</a>
+
+      <a class="nav-link" routerLink="/me">
+        {{ 'nav.profile' | translate }}
+      </a>
+
       @if (auth.role() === 'patient') {
-        <a class="nav-link notification-bell" routerLink="/me" fragment="notifications"
-           [attr.aria-label]="'Notifications: ' + notifications.unread() + ' unread'">
+        <a class="nav-link notification-bell"
+           routerLink="/me"
+           fragment="notifications"
+           [attr.aria-label]="('Notifications:' | translate) + ' ' + notifications.unread() + ' ' + ('unread' | translate)">
           <span aria-hidden="true">🔔</span>
+
           @if (notifications.unread() > 0) {
-            <span class="notification-count">{{ notifications.unread() }}</span>
+            <span class="notification-count">
+              {{ notifications.unread() }}
+            </span>
           }
         </a>
       }
 
-      <!-- Links are shown by role for convenience only.
-           The real protection is on the server (role_required). -->
       @if (auth.role() === 'admin') {
-        <a class="nav-link" routerLink="/admin">Admin panel</a>
+        <a class="nav-link" routerLink="/admin">
+          {{ 'nav.admin' | translate }}
+        </a>
       }
 
       @if (auth.role() === 'admin' || auth.role() === 'manager') {
-        <a class="nav-link" routerLink="/reports">Reports</a>
+        <a class="nav-link" routerLink="/reports">
+          {{ 'nav.reports' | translate }}
+        </a>
       }
 
       <span class="user">
         {{ auth.email() }}
-        <span class="role">{{ auth.role() }}</span>
+
+        <span class="role">
+          {{ ('role.' + auth.role()) | translate }}
+        </span>
       </span>
 
-      <button class="nav-button" type="button" (click)="logout()">
-        Log out
+      <button class="nav-button"
+              type="button"
+              (click)="logout()">
+        {{ 'nav.logout' | translate }}
       </button>
+
     </div>
+
   } @else {
+
     <div class="nav-actions">
-      <a class="nav-link" routerLink="/login">Log in</a>
-      <a class="nav-button" routerLink="/register">Register</a>
+      <a class="nav-link" routerLink="/login">
+        {{ 'nav.login' | translate }}
+      </a>
+
+      <a class="nav-button" routerLink="/register">
+        {{ 'nav.register' | translate }}
+      </a>
     </div>
+
   }
+
+  <!-- Week 14 - Gulsezim: Multilingual support -->
+  <div class="language-switcher">
+
+    <button type="button"
+            lang="kk"
+            aria-label="Қазақша"
+            [class.active]="translation.language() === 'kk'"
+            [attr.aria-pressed]="translation.language() === 'kk'"
+            (click)="translation.setLanguage('kk')">
+      KZ
+    </button>
+
+    <button type="button"
+            lang="ru"
+            aria-label="Русский"
+            [class.active]="translation.language() === 'ru'"
+            [attr.aria-pressed]="translation.language() === 'ru'"
+            (click)="translation.setLanguage('ru')">
+      RU
+    </button>
+
+    <button type="button"
+            lang="en"
+            aria-label="English"
+            [class.active]="translation.language() === 'en'"
+            [attr.aria-pressed]="translation.language() === 'en'"
+            (click)="translation.setLanguage('en')">
+      EN
+    </button>
+
+  </div>
+
 </nav>
 
 <!-- Week 14 - Amina: shown while the free Render server starts (up to a minute) -->
@@ -63,8 +125,8 @@
   <div class="wake-banner" role="status" aria-live="polite">
     <span class="wake-spinner" aria-hidden="true"></span>
     <span>
-      <strong>{{ wakingUpText }}</strong>
-      <span class="wake-hint">The free server sleeps after 15 minutes without visits. The first request can take up to a minute.</span>
+      <strong>{{ wakingUpText | translate }}</strong>
+      <span class="wake-hint">{{ 'The free server sleeps after 15 minutes without visits. The first request can take up to a minute.' | translate }}</span>
     </span>
   </div>
 }

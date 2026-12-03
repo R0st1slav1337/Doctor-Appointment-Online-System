@@ -4,10 +4,10 @@
 @if (errorMessage() || successMessage()) {
   <div class="ui-sticky-alerts">
     @if (errorMessage()) {
-      <p class="ui-alert ui-alert-error" role="alert">{{ errorMessage() }}</p>
+      <p class="ui-alert ui-alert-error" role="alert">{{ (errorMessage()) | translate }}</p>
     }
     @if (successMessage()) {
-      <p class="ui-alert ui-alert-success" role="status">{{ successMessage() }}</p>
+      <p class="ui-alert ui-alert-success" role="status">{{ (successMessage()) | translate }}</p>
     }
   </div>
 }
@@ -16,19 +16,19 @@
 <section class="ui-card">
   <div class="ui-card-header">
     <div>
-      <h2>All doctors</h2>
-      <p>Deactivated doctors cannot log in and get no new appointments.</p>
+      <h2>{{ ('All doctors' | translate) }}</h2>
+      <p>{{ ('Deactivated doctors cannot log in and get no new appointments.' | translate) }}</p>
     </div>
-    <span class="ui-count">{{ doctors().length }} doctors</span>
+    <span class="ui-count">{{ doctors().length }} {{ ('doctors' | translate) }}</span>
   </div>
 
   @if (doctors().length === 0) {
-    <p class="ui-empty">No doctors yet.</p>
+    <p class="ui-empty">{{ ('No doctors yet.' | translate) }}</p>
   } @else {
     <div class="ui-table-scroll">
       <table class="ui-table">
         <thead>
-          <tr><th>ID</th><th>Doctor</th><th>Specialty</th><th>Room</th><th>Fee, ₸</th><th>Status</th><th></th></tr>
+          <tr><th>ID</th><th>{{ ('Doctor' | translate) }}</th><th>{{ ('Specialty' | translate) }}</th><th>{{ ('Room' | translate) }}</th><th>{{ ('Fee, ₸' | translate) }}</th><th>{{ ('Status' | translate) }}</th><th></th></tr>
         </thead>
         <tbody>
           @for (d of doctors(); track d.doctor_id) {
@@ -38,28 +38,28 @@
                 <span class="ui-cell-strong">{{ d.full_name }}</span>
                 <span class="ui-cell-sub">{{ d.email }}</span>
               </td>
-              <td>{{ d.specialty }}</td>
+              <td>{{ (d.specialty) | translate }}</td>
               <td>{{ d.room_number ?? '—' }}</td>
               <td>{{ d.consultation_fee_kzt }}</td>
               <td>
                 <span class="ui-badge" [class.ui-badge-green]="d.is_active" [class.ui-badge-grey]="!d.is_active">
-                  {{ d.is_active ? 'active' : 'inactive' }}
+                  {{ d.is_active ? ('active' | translate) : ('inactive' | translate) }}
                 </span>
               </td>
               <td>
                 <div class="ui-row-actions">
-                  <button type="button" class="ui-btn ui-btn-soft" (click)="startEdit(d)">Edit</button>
+                  <button type="button" class="ui-btn ui-btn-soft" (click)="startEdit(d)">{{ ('Edit' | translate) }}</button>
                   <button type="button" class="ui-btn ui-btn-soft" [disabled]="scheduleDoctorId() === d.doctor_id"
-                    (click)="openSchedule(d)">Schedule</button>
+                    (click)="openSchedule(d)">{{ ('Schedule' | translate) }}</button>
                   @if (d.is_active) {
                     <button type="button" class="ui-btn ui-btn-danger" [disabled]="deactivatingDoctorId() === d.doctor_id"
                       (click)="deactivateDoctor(d)">
-                      {{ deactivatingDoctorId() === d.doctor_id ? 'Deactivating…' : 'Deactivate' }}
+                      {{ deactivatingDoctorId() === d.doctor_id ? ('Deactivating…' | translate) : ('Deactivate' | translate) }}
                     </button>
                   } @else {
                     <button type="button" class="ui-btn ui-btn-success" [disabled]="activatingDoctorId() === d.doctor_id"
                       (click)="activateDoctor(d)">
-                      {{ activatingDoctorId() === d.doctor_id ? 'Activating…' : 'Activate' }}
+                      {{ activatingDoctorId() === d.doctor_id ? ('Activating…' | translate) : ('Activate' | translate) }}
                     </button>
                   }
                 </div>
@@ -70,18 +70,18 @@
             @if (scheduleDoctorId() === d.doctor_id) {
               <tr class="ui-inline-row">
                 <td colspan="7">
-                  <p class="edit-title">Weekly schedule of {{ d.full_name }}
-                    <span class="ui-hint">free times from tomorrow are made again from it; booked appointments stay</span>
+                  <p class="edit-title">{{ ('Weekly schedule of' | translate) }} {{ d.full_name }}
+                    <span class="ui-hint">{{ ('free times from tomorrow are made again from it; booked appointments stay' | translate) }}</span>
                   </p>
 
                   @if (scheduleLoading()) {
-                    <span class="ui-muted">Loading the schedule…</span>
+                    <span class="ui-muted">{{ ('Loading the schedule…' | translate) }}</span>
                   } @else {
                     <form (ngSubmit)="saveSchedule()">
                       <div class="ui-table-scroll">
                         <table class="ui-table schedule-table">
                           <thead>
-                            <tr><th>Day</th><th>Working</th><th>From</th><th>To</th><th>Lunch from</th><th>Lunch to</th></tr>
+                            <tr><th>{{ ('Day' | translate) }}</th><th>{{ ('Working' | translate) }}</th><th>{{ ('From' | translate) }}</th><th>{{ ('To' | translate) }}</th><th>{{ ('Lunch from' | translate) }}</th><th>{{ ('Lunch to' | translate) }}</th></tr>
                           </thead>
                           <tbody>
                             @for (day of scheduleDays; track day.day_of_week) {
@@ -105,23 +105,23 @@
                           </tbody>
                         </table>
                       </div>
-                      <span class="ui-hint">Leave both lunch fields empty for a day without a lunch break.</span>
+                      <span class="ui-hint">{{ ('Leave both lunch fields empty for a day without a lunch break.' | translate) }}</span>
 
                       @if (scheduleError()) {
-                        <p class="ui-alert ui-alert-error form-message">{{ scheduleError() }}</p>
+                        <p class="ui-alert ui-alert-error form-message">{{ (scheduleError()) | translate }}</p>
                       }
                       <div class="ui-form-actions">
                         <button type="submit" class="ui-btn ui-btn-primary" [disabled]="scheduleSaving()">
-                          {{ scheduleSaving() ? 'Saving…' : 'Save schedule' }}
+                          {{ scheduleSaving() ? ('Saving…' | translate) : ('Save schedule' | translate) }}
                         </button>
-                        <button type="button" class="ui-btn" (click)="closeSchedule()">Close</button>
+                        <button type="button" class="ui-btn" (click)="closeSchedule()">{{ ('Close' | translate) }}</button>
                       </div>
                     </form>
 
                     @if (bookedOutside().length > 0) {
                       <div class="ui-alert ui-alert-info form-message">
-                        <strong>Booked appointments outside the working hours ({{ bookedOutside().length }}).</strong>
-                        Move or cancel them on the Appointments tab:
+                        <strong>{{ ('Booked appointments outside the working hours (' | translate) }}{{ bookedOutside().length }}).</strong>
+                        {{ ('Move or cancel them on the Appointments tab:' | translate) }}
                         <ul class="outside-list">
                           @for (b of bookedOutside(); track b.appointment_id) {
                             <li>#{{ b.appointment_id }} · {{ b.slot_date | date: 'dd.MM.yyyy' }}
@@ -140,49 +140,49 @@
               <tr class="ui-inline-row">
                 <td colspan="7">
                   <form (ngSubmit)="saveEdit()">
-                    <p class="edit-title">Edit doctor #{{ d.doctor_id }}
-                      <span class="ui-hint">login {{ d.email }} cannot be changed</span>
+                    <p class="edit-title">{{ ('Edit doctor #' | translate) }}{{ d.doctor_id }}
+                      <span class="ui-hint">{{ ('login' | translate) }} {{ d.email }} {{ ('cannot be changed' | translate) }}</span>
                     </p>
                     <div class="ui-form-grid">
-                      <label class="ui-field">Full name
+                      <label class="ui-field">{{ ('Full name' | translate) }}
                         <input name="edit_full_name" [(ngModel)]="editFullName" maxlength="120" required>
                       </label>
-                      <label class="ui-field">Specialty
+                      <label class="ui-field">{{ ('Specialty' | translate) }}
                         <select name="edit_specialty_id" [(ngModel)]="editSpecialtyId" required>
                           @for (s of specialties(); track s.specialty_id) {
                             <option [ngValue]="s.specialty_id">{{ s.name }}</option>
                           }
                         </select>
                       </label>
-                      <label class="ui-field">Room number (optional)
+                      <label class="ui-field">{{ ('Room number (optional)' | translate) }}
                         <input name="edit_room" [(ngModel)]="editRoom" maxlength="10">
                       </label>
-                      <label class="ui-field">Consultation fee, KZT
+                      <label class="ui-field">{{ ('Consultation fee, KZT' | translate) }}
                         <input type="number" name="edit_fee" [(ngModel)]="editFee" min="0" max="200000" required>
                       </label>
                       <!-- Week 14 - Rostislav: professional information for the public profile -->
-                      <label class="ui-field">Years of experience (optional)
+                      <label class="ui-field">{{ ('Years of experience (optional)' | translate) }}
                         <input type="number" name="edit_experience" [(ngModel)]="editProfile.experience_years" min="0" max="70">
                       </label>
-                      <label class="ui-field">Education (optional)
+                      <label class="ui-field">{{ ('Education (optional)' | translate) }}
                         <input name="edit_education" [(ngModel)]="editProfile.education" maxlength="200">
                       </label>
-                      <label class="ui-field">Languages (optional)
+                      <label class="ui-field">{{ ('Languages (optional)' | translate) }}
                         <input name="edit_languages" [(ngModel)]="editProfile.languages" maxlength="200"
-                               placeholder="Kazakh, Russian, English">
+                               [placeholder]="('Kazakh, Russian, English' | translate)">
                       </label>
-                      <label class="ui-field ui-field-wide">About the doctor (optional)
+                      <label class="ui-field ui-field-wide">{{ ('About the doctor (optional)' | translate) }}
                         <textarea name="edit_biography" [(ngModel)]="editProfile.biography" maxlength="2000" rows="3"></textarea>
                       </label>
                     </div>
                     @if (editError()) {
-                      <p class="ui-alert ui-alert-error form-message">{{ editError() }}</p>
+                      <p class="ui-alert ui-alert-error form-message">{{ (editError()) | translate }}</p>
                     }
                     <div class="ui-form-actions">
                       <button type="submit" class="ui-btn ui-btn-primary" [disabled]="editSaving()">
-                        {{ editSaving() ? 'Saving…' : 'Save changes' }}
+                        {{ editSaving() ? ('Saving…' | translate) : ('Save changes' | translate) }}
                       </button>
-                      <button type="button" class="ui-btn" (click)="cancelEdit()">Cancel</button>
+                      <button type="button" class="ui-btn" (click)="cancelEdit()">{{ ('Cancel' | translate) }}</button>
                     </div>
                   </form>
                 </td>
@@ -199,54 +199,54 @@
 <section class="ui-card">
   <div class="ui-card-header">
     <div>
-      <h2>Add a doctor</h2>
-      <p>The doctor gets a login and the default schedule: Mon–Fri 09:00–18:00, lunch 13:00–14:00.</p>
+      <h2>{{ ('Add a doctor' | translate) }}</h2>
+      <p>{{ ('The doctor gets a login and the default schedule: Mon–Fri 09:00–18:00, lunch 13:00–14:00.' | translate) }}</p>
     </div>
   </div>
   <div class="ui-card-body">
     <form (ngSubmit)="submit()">
       <div class="ui-form-grid">
-        <label class="ui-field">Full name
+        <label class="ui-field">{{ ('Full name' | translate) }}
           <input name="full_name" [(ngModel)]="fullName" maxlength="120" required>
         </label>
-        <label class="ui-field">Email (the doctor logs in with it)
+        <label class="ui-field">{{ ('Email (the doctor logs in with it)' | translate) }}
           <input type="email" name="email" [(ngModel)]="email" required>
         </label>
-        <label class="ui-field">Specialty
+        <label class="ui-field">{{ ('Specialty' | translate) }}
           <select name="specialty_id" [(ngModel)]="specialtyId" required>
-            <option [ngValue]="null" disabled>Choose a specialty</option>
+            <option [ngValue]="null" disabled>{{ ('Choose a specialty' | translate) }}</option>
             @for (s of specialties(); track s.specialty_id) {
               <option [ngValue]="s.specialty_id">{{ s.name }}</option>
             }
           </select>
         </label>
-        <label class="ui-field">Room number (optional)
+        <label class="ui-field">{{ ('Room number (optional)' | translate) }}
           <input name="room_number" [(ngModel)]="room" maxlength="10">
         </label>
-        <label class="ui-field">Consultation fee, KZT
+        <label class="ui-field">{{ ('Consultation fee, KZT' | translate) }}
           <input type="number" name="fee" [(ngModel)]="fee" min="0" max="200000" required>
         </label>
-        <label class="ui-field">Initial password
+        <label class="ui-field">{{ ('Initial password' | translate) }}
           <input type="password" name="password" [(ngModel)]="password" minlength="8" required>
-          <span class="ui-hint">At least 8 characters, not only digits. Give it to the doctor.</span>
+          <span class="ui-hint">{{ ('At least 8 characters, not only digits. Give it to the doctor.' | translate) }}</span>
         </label>
         <!-- Week 14 - Rostislav: professional information for the public profile -->
-        <label class="ui-field">Years of experience (optional)
+        <label class="ui-field">{{ ('Years of experience (optional)' | translate) }}
           <input type="number" name="experience" [(ngModel)]="newProfile.experience_years" min="0" max="70">
         </label>
-        <label class="ui-field">Education (optional)
+        <label class="ui-field">{{ ('Education (optional)' | translate) }}
           <input name="education" [(ngModel)]="newProfile.education" maxlength="200">
         </label>
-        <label class="ui-field">Languages (optional)
-          <input name="languages" [(ngModel)]="newProfile.languages" maxlength="200" placeholder="Kazakh, Russian, English">
+        <label class="ui-field">{{ ('Languages (optional)' | translate) }}
+          <input name="languages" [(ngModel)]="newProfile.languages" maxlength="200" [placeholder]="('Kazakh, Russian, English' | translate)">
         </label>
-        <label class="ui-field ui-field-wide">About the doctor (optional)
+        <label class="ui-field ui-field-wide">{{ ('About the doctor (optional)' | translate) }}
           <textarea name="biography" [(ngModel)]="newProfile.biography" maxlength="2000" rows="3"></textarea>
         </label>
       </div>
       <div class="ui-form-actions">
         <button type="submit" class="ui-btn ui-btn-primary" [disabled]="loading()">
-          {{ loading() ? 'Adding…' : 'Add doctor' }}
+          {{ loading() ? ('Adding…' | translate) : ('Add doctor' | translate) }}
         </button>
       </div>
     </form>

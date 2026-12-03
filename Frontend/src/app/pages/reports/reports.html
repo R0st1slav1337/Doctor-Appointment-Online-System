@@ -1,44 +1,44 @@
 <main class="report-page">
   <header class="report-header">
     <div>
-      <p class="eyebrow">CLINIC MANAGEMENT</p>
-      <h1>Manager Dashboard</h1>
-      <p class="subtitle">Appointment and doctor workload reports for the selected period.</p>
+      <p class="eyebrow">{{ 'CLINIC MANAGEMENT' | translate }}</p>
+      <h1>{{ 'Manager Dashboard' | translate }}</h1>
+      <p class="subtitle">{{ 'Appointment and doctor workload reports for the selected period.' | translate }}</p>
     </div>
     <div class="header-actions">
       <button class="download-button" type="button" [disabled]="downloading() || loading()" (click)="downloadReport()">
-        {{ downloading() ? 'Preparing Excel…' : 'Download Excel' }}
+        {{ (downloading() ? 'Preparing Excel…' : 'Download Excel') | translate }}
       </button>
-      <span class="live-badge"><span></span> Live database</span>
+      <span class="live-badge"><span></span> {{ 'Live database' | translate }}</span>
     </div>
   </header>
 
-  <section class="filter-panel" aria-label="Report filters">
+  <section class="filter-panel" [attr.aria-label]="'Report filters' | translate">
     <label>
-      <span>From</span>
+      <span>{{ 'From' | translate }}</span>
       <input type="date" name="date-from" [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event)">
     </label>
     <label>
-      <span>To</span>
+      <span>{{ 'To' | translate }}</span>
       <input type="date" name="date-to" [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event)">
     </label>
     <label class="doctor-filter">
-      <span>Doctor</span>
+      <span>{{ 'Doctor' | translate }}</span>
       <select name="doctor" [ngModel]="doctorFilter()" (ngModelChange)="doctorFilter.set($event)">
-        <option value="">All doctors</option>
+        <option value="">{{ 'All doctors' | translate }}</option>
         @for (doctor of doctors(); track doctor.doctor_id) {
           <option [value]="doctor.doctor_id">{{ doctor.full_name }}</option>
         }
       </select>
     </label>
     <div class="filter-actions">
-      <button class="apply-button" type="button" (click)="applyFilters()">Apply filters</button>
-      <button class="reset-button" type="button" (click)="resetFilters()">Reset</button>
+      <button class="apply-button" type="button" (click)="applyFilters()">{{ 'Apply filters' | translate }}</button>
+      <button class="reset-button" type="button" (click)="resetFilters()">{{ 'Reset' | translate }}</button>
     </div>
   </section>
 
-  <p class="period-caption">Showing {{ dateFrom() }} to {{ dateTo() }}
-    @if (doctorFilter()) { · {{ selectedDoctorName() }} } @else { · all doctors }
+  <p class="period-caption">{{ 'Showing' | translate }} {{ dateFrom() }} – {{ dateTo() }}
+    @if (doctorFilter()) { · {{ selectedDoctorName() }} } @else { · {{ 'all doctors' | translate }} }
   </p>
 
   @if (errorMessage()) {
@@ -46,59 +46,59 @@
   }
 
   @if (loading()) {
-    <div class="report-state">Loading report…</div>
+    <div class="report-state">{{ 'Loading report…' | translate }}</div>
   } @else if (!errorMessage()) {
-    <section class="metric-grid" aria-label="Key metrics for selected period">
+    <section class="metric-grid" [attr.aria-label]="'Key metrics for selected period' | translate">
       <article class="metric-card">
         <span class="metric-icon blue">◷</span>
-        <p>Appointments</p>
+        <p>{{ 'Appointments' | translate }}</p>
         <strong>{{ totalAppointments() }}</strong>
-        <small>all statuses in selected period</small>
+        <small>{{ 'all statuses in selected period' | translate }}</small>
       </article>
       <article class="metric-card">
         <span class="metric-icon violet">▦</span>
-        <p>Total slots</p>
+        <p>{{ 'Total slots' | translate }}</p>
         <strong>{{ totalSlots() }}</strong>
-        <small>in doctors’ schedules</small>
+        <small>{{ 'in doctors’ schedules' | translate }}</small>
       </article>
       <article class="metric-card">
         <span class="metric-icon green">↗</span>
-        <p>Average utilization</p>
+        <p>{{ 'Average utilization' | translate }}</p>
         <strong>{{ averageLoad() }}<em>%</em></strong>
-        <small>completed, booked and pending visits</small>
+        <small>{{ 'completed, booked and pending visits' | translate }}</small>
       </article>
       <article class="metric-card">
         <span class="metric-icon orange">↶</span>
-        <p>Cancelled appointments</p>
+        <p>{{ 'Cancelled appointments' | translate }}</p>
         <strong>{{ totalCancelled() }}</strong>
-        <small>in selected period</small>
+        <small>{{ 'in selected period' | translate }}</small>
       </article>
     </section>
 
     <section class="report-panel chart-panel">
       <div class="panel-heading">
         <div>
-          <h2>Appointments by doctor</h2>
-          <p>Status counts for the selected date range</p>
+          <h2>{{ 'Appointments by doctor' | translate }}</h2>
+          <p>{{ 'Status counts for the selected date range' | translate }}</p>
         </div>
-        <span class="doctor-count">{{ rows().length }} doctors</span>
+        <span class="doctor-count">{{ rows().length }} {{ 'doctors' | translate }}</span>
       </div>
       @if (rows().length) {
-        <div class="chart-content" role="img" aria-label="Stacked bar chart of appointment statuses by doctor">
+        <div class="chart-content" role="img" [attr.aria-label]="'Stacked bar chart of appointment statuses by doctor' | translate">
           <div class="chart-legend">
             @for (status of chartStatuses; track status.key) {
-              <span><i [class]="'legend-swatch ' + status.key"></i>{{ status.label }}</span>
+              <span><i [class]="'legend-swatch ' + status.key"></i>{{ status.label | translate }}</span>
             }
           </div>
           <div class="chart-rows">
             @for (row of rows(); track row.doctor_id) {
               <div class="chart-row">
                 <span class="chart-doctor" [title]="row.doctor_name">{{ row.doctor_name }}</span>
-                <div class="chart-track" [attr.aria-label]="row.doctor_name + ': ' + appointmentCount(row) + ' appointments'">
+                <div class="chart-track" [attr.aria-label]="row.doctor_name + ': ' + appointmentCount(row) + ' ' + ('appointments' | translate)">
                   @for (status of chartStatuses; track status.key) {
                     <span [class]="'chart-segment ' + status.key"
                       [style.width.%]="segmentWidth(row, status.key)"
-                      [attr.title]="status.label + ': ' + statusCount(row, status.key)"></span>
+                      [attr.title]="(status.label | translate) + ': ' + statusCount(row, status.key)"></span>
                   }
                 </div>
                 <b class="chart-total">{{ appointmentCount(row) }}</b>
@@ -106,26 +106,30 @@
             }
           </div>
           @if (maxDoctorAppointments() > 0) {
-            <div class="chart-scale"><span>0</span><span>Bars scaled to {{ maxDoctorAppointments() }} appointments</span></div>
+            <div class="chart-scale"><span>0</span><span>{{ 'Bars scaled to' | translate }} {{ maxDoctorAppointments() }} {{ 'appointments' | translate }}</span></div>
           }
         </div>
       } @else {
-        <div class="report-state empty-state"><b>No doctors found</b></div>
+        <div class="report-state empty-state"><b>{{ 'No doctors found' | translate }}</b></div>
       }
     </section>
 
     <section class="report-panel table-panel">
       <div class="panel-heading">
         <div>
-          <h2>Report details</h2>
-          <p>Aggregated appointment statuses and schedule capacity</p>
+          <h2>{{ 'Report details' | translate }}</h2>
+          <p>{{ 'Aggregated appointment statuses and schedule capacity' | translate }}</p>
         </div>
       </div>
       @if (rows().length) {
         <div class="table-scroll">
           <table>
             <thead>
-              <tr><th>Doctor</th><th>Slots</th><th>Booked</th><th>Pending</th><th>Completed</th><th>Cancelled</th><th>No-show</th><th>Utilization</th></tr>
+              <tr>
+                <th>{{ 'Doctor' | translate }}</th><th>{{ 'Slots' | translate }}</th><th>{{ 'Booked' | translate }}</th>
+                <th>{{ 'Pending' | translate }}</th><th>{{ 'Completed' | translate }}</th><th>{{ 'Cancelled' | translate }}</th>
+                <th>{{ 'No-show' | translate }}</th><th>{{ 'Utilization' | translate }}</th>
+              </tr>
             </thead>
             <tbody>
               @for (row of rows(); track row.doctor_id) {
@@ -137,16 +141,16 @@
                   <td class="number-cell">{{ row.completed_appointments }}</td>
                   <td class="number-cell">{{ row.cancelled_appointments }}</td>
                   <td class="number-cell">{{ row.no_show_appointments }}</td>
-                  <td><span class="load-status" [class.status-high]="percent(row) >= 80" [class.status-medium]="percent(row) >= 50 && percent(row) < 80">{{ percent(row) }}% · {{ utilizationLabel(row) }}</span></td>
+                  <td><span class="load-status" [class.status-high]="percent(row) >= 80" [class.status-medium]="percent(row) >= 50 && percent(row) < 80">{{ percent(row) }}% · {{ utilizationLabel(row) | translate }}</span></td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
       } @else {
-        <div class="report-state empty-state"><b>No doctors found</b></div>
+        <div class="report-state empty-state"><b>{{ 'No doctors found' | translate }}</b></div>
       }
-      <footer class="panel-footnote">Only aggregated data is shown. Patient names and visit reasons are not included.</footer>
+      <footer class="panel-footnote">{{ 'Only aggregated data is shown. Patient names and visit reasons are not included.' | translate }}</footer>
     </section>
   }
 </main>

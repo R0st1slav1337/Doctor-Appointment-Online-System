@@ -1,38 +1,38 @@
 <section class="login-page register-page">
   <div class="login-card register-card">
     <div class="login-icon">+</div>
-    <h1>Patient registration</h1>
-    <p class="subtitle">Create an account to book and manage appointments.</p>
+    <h1>{{ ('Patient registration' | translate) }}</h1>
+    <p class="subtitle">{{ ('Create an account to book and manage appointments.' | translate) }}</p>
 
     @if (loadingCountries()) {
-      <p class="country-status" role="status">Loading country list…</p>
+      <p class="country-status" role="status">{{ ('Loading country list…' | translate) }}</p>
     }
     @if (countryError()) {
       <div class="error country-error" role="alert">
-        <span>{{ countryError() }}</span>
+        <span>{{ (countryError()) | translate }}</span>
         @if (!loadingCountries()) {
-          <button type="button" class="retry-button" (click)="loadCountries()">Retry</button>
+          <button type="button" class="retry-button" (click)="loadCountries()">{{ ('Retry' | translate) }}</button>
         }
       </div>
     }
 
     <form (ngSubmit)="submit()">
       <div class="form-group">
-        <label for="full_name">Full name</label>
+        <label for="full_name">{{ ('Full name' | translate) }}</label>
         <input id="full_name" name="full_name" [(ngModel)]="fullName" maxlength="120" autocomplete="name" required>
       </div>
       <div class="form-group">
-        <label for="register_email">Email address</label>
+        <label for="register_email">{{ ('Email address' | translate) }}</label>
         <input id="register_email" type="email" name="email" [(ngModel)]="email" autocomplete="email" required>
       </div>
       <div class="form-group">
-        <label for="birth_date">Date of birth</label>
+        <label for="birth_date">{{ ('Date of birth' | translate) }}</label>
         <input id="birth_date" type="date" name="birth_date" [(ngModel)]="birthDate" min="1900-01-01" [max]="today" required>
       </div>
       <div class="phone-field form-group">
-        <label for="phone_country">Phone number</label>
+        <label for="phone_country">{{ ('Phone number' | translate) }}</label>
         <div class="phone-row">
-          <select id="phone_country" name="phone_country" [(ngModel)]="phoneCountry" aria-label="Phone country" [disabled]="loadingCountries() || countries().length === 0">
+          <select id="phone_country" name="phone_country" [(ngModel)]="phoneCountry" [attr.aria-label]="('Phone country' | translate)" [disabled]="loadingCountries() || countries().length === 0">
             @for (c of countries(); track c.country_code) {
               <option [value]="c.country_code">{{ phones.flag(c.country_code) }} {{ c.name }} +{{ c.dial_code }}</option>
             }
@@ -45,37 +45,37 @@
         </div>
         @if (selectedCountry(); as c) {
           <small class="hint" [class.ok]="phoneOk()">
-            {{ phones.digits(phone).length }} / {{ phones.lengthText(c) }} digits
-            @if (phone) { &middot; will be saved as <b>{{ phones.format(c, phone) }}</b> }
+            {{ phones.digits(phone).length }} / {{ phones.lengthText(c) }} {{ ('digits' | translate) }}
+            @if (phone) { &middot; {{ 'will be saved as' | translate }} <b>{{ phones.format(c, phone) }}</b> }
           </small>
         }
       </div>
       <div class="form-group">
-        <label for="register_password">Password</label>
+        <label for="register_password">{{ ('Password' | translate) }}</label>
         <span class="pass-row">
           <input id="register_password" [type]="showPassword() ? 'text' : 'password'" name="password" [(ngModel)]="password"
                  minlength="8" autocomplete="new-password" required>
           <button type="button" class="link" (click)="showPassword.set(!showPassword())">
-            {{ showPassword() ? 'Hide' : 'Show' }}
+            {{ showPassword() ? ('Hide' | translate) : ('Show' | translate) }}
           </button>
         </span>
-        <small class="hint">At least 8 characters, not only digits, not a common password. Stored as an Argon2 hash.</small>
+        <small class="hint">{{ ('At least 8 characters, not only digits, not a common password. Stored as an Argon2 hash.' | translate) }}</small>
       </div>
       <div class="form-group">
-        <label for="register_password2">Repeat password</label>
+        <label for="register_password2">{{ ('Repeat password' | translate) }}</label>
         <input id="register_password2" [type]="showPassword() ? 'text' : 'password'" name="password2" [(ngModel)]="password2"
                autocomplete="new-password" required>
       </div>
 
       @if (errorMessage()) {
-        <p class="error" role="alert">{{ errorMessage() }}</p>
+        <p class="error" role="alert">{{ (errorMessage()) | translate }}</p>
       }
 
       <button class="submit-button" type="submit" [disabled]="loading() || loadingCountries() || countries().length === 0">
-        {{ loading() ? 'Creating account…' : 'Create account' }}
+        {{ loading() ? ('Creating account…' | translate) : ('Create account' | translate) }}
       </button>
     </form>
 
-    <p class="register-link">Already have an account? <a routerLink="/login">Log in</a></p>
+    <p class="register-link">{{ ('Already have an account?' | translate) }} <a routerLink="/login">{{ ('Log in' | translate) }}</a></p>
   </div>
 </section>

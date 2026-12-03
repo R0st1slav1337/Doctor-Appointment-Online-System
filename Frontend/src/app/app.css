@@ -137,6 +137,56 @@
 .notification-bell { display: inline-flex; align-items: center; gap: 4px; }
 .notification-count { background: #b42318; color: white; border-radius: 12px; padding: 2px 7px; font-size: 12px; }
 
+/* Week 14 - Gulsezim: Language switcher */
+
+.language-switcher {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 4px;
+  background: #eef7ff;
+  border: 1px solid #dce8f3;
+  border-radius: 10px;
+}
+
+.language-switcher button {
+  min-width: 34px;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #36516c;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease,
+              color 140ms ease;
+}
+
+.language-switcher button:hover {
+  background: #dceeff;
+  color: #125eaa;
+}
+
+.language-switcher button.active {
+  background: #1976c9;
+  color: white;
+}
+
+.language-switcher button:focus-visible {
+  outline: 3px solid #96cdf3;
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .language-switcher {
+    margin-left: auto;
+  }
+}
+
 /* Week 14 - Amina: "Server is waking up" banner */
 .wake-banner {
   position: sticky;

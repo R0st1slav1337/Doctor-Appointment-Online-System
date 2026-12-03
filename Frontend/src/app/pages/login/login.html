@@ -3,15 +3,15 @@
   <div class="login-card">
     <div class="login-icon">+</div>
 
-    <h1>Welcome back</h1>
+    <h1>{{ ('Welcome back' | translate) }}</h1>
 
     <p class="subtitle">
-      Log in to your account to manage appointments.
+      {{ ('Log in to your account to manage appointments.' | translate) }}
     </p>
 
     <form (ngSubmit)="submit()" #loginForm="ngForm">
       <div class="form-group">
-        <label for="email">Email address</label>
+        <label for="email">{{ ('Email address' | translate) }}</label>
 
         <input
           id="email"
@@ -21,11 +21,11 @@
           required
           email
           autocomplete="email"
-          placeholder="Enter your email">
+          [placeholder]="('Enter your email' | translate)">
       </div>
 
       <div class="form-group">
-        <label for="password">Password</label>
+        <label for="password">{{ ('Password' | translate) }}</label>
 
         <input
           id="password"
@@ -34,42 +34,42 @@
           [(ngModel)]="password"
           required
           autocomplete="current-password"
-          placeholder="Enter your password">
+          [placeholder]="('Enter your password' | translate)">
       </div>
 
       @if (infoMessage()) {
         <p class="info" role="status">
-          {{ infoMessage() }}
+          {{ (infoMessage()) | translate }}
         </p>
       }
 
       @if (errorMessage()) {
         <p class="error" role="alert">
-          {{ errorMessage() }}
+          {{ (errorMessage()) | translate }}
         </p>
       }
 
       <!-- Week 12 - Amina: login is blocked for a while after 5 wrong attempts per minute -->
       @if (waitSeconds() > 0) {
         <p class="error" role="alert">
-          Too many login attempts. For your security, try again in {{ waitSeconds() }} s.
+          {{ ('Too many login attempts. For your security, try again in' | translate) }} {{ waitSeconds() }} {{ ('s.' | translate) }}
         </p>
       }
 
       <button
         type="submit"
         [disabled]="loading() || loginForm.invalid || waitSeconds() > 0">
-        {{ loading() ? 'Logging in...' : (waitSeconds() > 0 ? 'Try again in ' + waitSeconds() + ' s' : 'Log in') }}
+        {{ loading() ? ('Logging in...' | translate) : (waitSeconds() > 0 ? ('Try again in' | translate) + ' ' + waitSeconds() + ' ' + ('s' | translate) : ('Log in' | translate)) }}
       </button>
     </form>
 
     <p class="register-link">
-      Don't have an account?
-      <a routerLink="/register">Register as a patient</a>
+      {{ ('Don\'t have an account?' | translate) }}
+      <a routerLink="/register">{{ ('Register as a patient' | translate) }}</a>
     </p>
 
     <a class="back-link" routerLink="/">
-      Back to home
+      {{ ('Back to home' | translate) }}
     </a>
   </div>
 </section>

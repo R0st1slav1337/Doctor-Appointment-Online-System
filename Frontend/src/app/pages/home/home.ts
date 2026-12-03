@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Subscription, catchError, switchMap, tap, timer } from 'rxjs';
@@ -12,7 +13,7 @@ import { errorText } from '../../services/http-errors';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [TranslatePipe, RouterLink, DatePipe],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })

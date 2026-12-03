@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -32,7 +33,7 @@ interface ResetResult {
 @Component({
   selector: 'app-admin-patients',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [TranslatePipe, FormsModule, DatePipe],
   templateUrl: './admin-patients.html',
   styleUrl: './admin-patients.css'
 })

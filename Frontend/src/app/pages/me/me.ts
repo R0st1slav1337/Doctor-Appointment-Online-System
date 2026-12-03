@@ -1,3 +1,5 @@
+import { TranslationService } from '../../i18n/translation.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -54,11 +56,12 @@ interface FreeSlot {
 @Component({
   selector: 'app-me',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [TranslatePipe, FormsModule, DatePipe],
   templateUrl: './me.html',
   styleUrl: './me.css'
 })
 export class Me implements OnInit {
+  private readonly translation = inject(TranslationService);
   private http = inject(HttpClient);
   private auth = inject(AuthService);
   phones = inject(PhoneService);
@@ -170,7 +173,7 @@ export class Me implements OnInit {
   }
 
   respondToRebooking(appointmentId: number, decision: 'approve' | 'decline') {
-    if (decision === 'decline' && !window.confirm('Decline this proposed appointment?')) return;
+    if (decision === 'decline' && !window.confirm(this.translation.translate('Decline this proposed appointment?'))) return;
     this.appointmentNotice.set('');
     this.appointmentError.set('');
     this.respondingRebookingId.set(appointmentId);
@@ -188,7 +191,7 @@ export class Me implements OnInit {
   }
 
   cancelAppointment(appointmentId: number) {
-    if (!window.confirm('Cancel this appointment?')) return;
+    if (!window.confirm(this.translation.translate('Cancel this appointment?'))) return;
     this.appointmentNotice.set('');
     this.appointmentError.set('');
     this.cancellingAppointmentId.set(appointmentId);

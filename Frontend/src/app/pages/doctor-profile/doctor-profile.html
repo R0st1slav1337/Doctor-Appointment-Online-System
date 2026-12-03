@@ -4,21 +4,21 @@
 <div class="profile-page">
 
   <a class="back-link" routerLink="/">
-    ← Back to doctors
+    {{ ('← Back to doctors' | translate) }}
   </a>
 
   @if (loading()) {
 
     <div class="status-card">
-      Loading doctor information...
+      {{ ('Loading doctor information...' | translate) }}
     </div>
 
   } @else if (errorMessage()) {
 
     <div class="status-card error">
-      <h2>{{ errorMessage() }}</h2>
-      <p>Please return to the doctor list.</p>
-      <a routerLink="/">Browse doctors</a>
+      <h2>{{ (errorMessage()) | translate }}</h2>
+      <p>{{ ('Please return to the doctor list.' | translate) }}</p>
+      <a routerLink="/">{{ ('Browse doctors' | translate) }}</a>
     </div>
 
   } @else if (doctor(); as d) {
@@ -37,18 +37,18 @@
       <div class="doctor-introduction">
 
         <span class="eyebrow">
-          PROFESSIONAL DOCTOR PROFILE
+          {{ ('PROFESSIONAL DOCTOR PROFILE' | translate) }}
         </span>
 
         <h1>{{ d.full_name }}</h1>
 
         <span class="specialty-badge">
-          {{ d.specialty_name }}
+          {{ (d.specialty_name) | translate }}
         </span>
 
         <!-- Week 14 - Rostislav: every field comes from the database and may be empty -->
         @if (profile()?.experience != null) {
-          <p>{{ profile()!.experience }} years of experience</p>
+          <p>{{ profile()!.experience }} {{ ('years of experience' | translate) }}</p>
         }
 
       </div>
@@ -63,7 +63,7 @@
 
           @if (info.biography) {
             <section class="information-card">
-              <h2>About the doctor</h2>
+              <h2>{{ ('About the doctor' | translate) }}</h2>
               <p>{{ info.biography }}</p>
             </section>
           }
@@ -71,14 +71,14 @@
           @if (info.experience != null || info.education || info.languages.length > 0) {
             <section class="information-card">
 
-              <h2>Professional information</h2>
+              <h2>{{ ('Professional information' | translate) }}</h2>
 
               @if (info.experience != null) {
                 <div class="information-row">
                   <div class="information-icon">EX</div>
                   <div>
-                    <h3>Work experience</h3>
-                    <p>{{ info.experience }} years</p>
+                    <h3>{{ ('Work experience' | translate) }}</h3>
+                    <p>{{ info.experience }} {{ ('years' | translate) }}</p>
                   </div>
                 </div>
               }
@@ -87,7 +87,7 @@
                 <div class="information-row">
                   <div class="information-icon">ED</div>
                   <div>
-                    <h3>Education</h3>
+                    <h3>{{ ('Education' | translate) }}</h3>
                     <p>{{ info.education }}</p>
                   </div>
                 </div>
@@ -97,7 +97,7 @@
                 <div class="information-row">
                   <div class="information-icon">EN</div>
                   <div>
-                    <h3>Languages</h3>
+                    <h3>{{ ('Languages' | translate) }}</h3>
                     <div class="language-list">
                       @for (language of info.languages; track language) {
                         <span>{{ language }}</span>
@@ -113,10 +113,9 @@
         } @else {
 
           <section class="information-card">
-            <h2>About the doctor</h2>
+            <h2>{{ ('About the doctor' | translate) }}</h2>
             <p>
-              Additional professional information
-              is currently unavailable.
+              {{ ('Additional professional information is currently unavailable.' | translate) }}
             </p>
           </section>
 
@@ -124,10 +123,10 @@
 
         <section class="information-card">
 
-          <h2>Specialization</h2>
+          <h2>{{ ('Specialization' | translate) }}</h2>
 
           <span class="specialty-badge">
-            {{ d.specialty_name }}
+            {{ (d.specialty_name) | translate }}
           </span>
 
         </section>
@@ -139,13 +138,13 @@
         <section class="booking-card">
 
           <span class="eyebrow">
-            APPOINTMENT INFORMATION
+            {{ ('APPOINTMENT INFORMATION' | translate) }}
           </span>
 
-          <h2>Book a consultation</h2>
+          <h2>{{ ('Book a consultation' | translate) }}</h2>
 
           <div class="booking-detail">
-            <span>Consultation fee</span>
+            <span>{{ ('Consultation fee' | translate) }}</span>
 
             <strong class="price">
               {{ d.consultation_fee_kzt }} ₸
@@ -153,22 +152,21 @@
           </div>
 
           <div class="booking-detail">
-            <span>Specialty</span>
-            <strong>{{ d.specialty_name }}</strong>
+            <span>{{ ('Specialty' | translate) }}</span>
+            <strong>{{ (d.specialty_name) | translate }}</strong>
           </div>
 
           @if (d.room_number) {
 
             <div class="booking-detail">
-              <span>Room number</span>
+              <span>{{ ('Room number' | translate) }}</span>
               <strong>{{ d.room_number }}</strong>
             </div>
 
           }
 
           <p class="booking-description">
-            Choose an available date and time
-            for your appointment.
+            {{ ('Choose an available date and time for your appointment.' | translate) }}
           </p>
 
           <a
@@ -176,7 +174,7 @@
             [routerLink]="['/free-slots']"
             [queryParams]="{ doctorId: d.doctor_id }">
 
-            Book an appointment
+            {{ ('Book an appointment' | translate) }}
 
           </a>
 
@@ -184,11 +182,11 @@
 
         <section class="help-card">
 
-          <h3>How to book?</h3>
+          <h3>{{ ('How to book?' | translate) }}</h3>
 
-          <p>1. Check the available appointment times.</p>
-          <p>2. Choose a convenient date and time.</p>
-          <p>3. Confirm your appointment.</p>
+          <p>{{ ('1. Check the available appointment times.' | translate) }}</p>
+          <p>{{ ('2. Choose a convenient date and time.' | translate) }}</p>
+          <p>{{ ('3. Confirm your appointment.' | translate) }}</p>
 
         </section>
 

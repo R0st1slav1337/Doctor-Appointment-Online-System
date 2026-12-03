@@ -4,10 +4,10 @@
 @if (errorMessage() || successMessage()) {
   <div class="ui-sticky-alerts">
     @if (errorMessage()) {
-      <p class="ui-alert ui-alert-error" role="alert">{{ errorMessage() }}</p>
+      <p class="ui-alert ui-alert-error" role="alert">{{ (errorMessage()) | translate }}</p>
     }
     @if (successMessage()) {
-      <p class="ui-alert ui-alert-success" role="status">{{ successMessage() }}</p>
+      <p class="ui-alert ui-alert-success" role="status">{{ (successMessage()) | translate }}</p>
     }
   </div>
 }
@@ -16,14 +16,13 @@
 @if (resetResult(); as r) {
   <section class="ui-card reset-card" role="status">
     <div class="ui-card-body">
-      <p class="reset-title">Temporary password for {{ r.full_name }} <span class="ui-cell-sub">login: {{ r.email }}</span></p>
+      <p class="reset-title">{{ 'Temporary password for' | translate }} {{ r.full_name }} <span class="ui-cell-sub">{{ 'login:' | translate }} {{ r.email }}</span></p>
       <div class="reset-row">
         <code class="reset-password">{{ r.temporary_password }}</code>
-        <button type="button" class="ui-btn ui-btn-soft" (click)="copyPassword()">{{ copied() ? 'Copied' : 'Copy' }}</button>
-        <button type="button" class="ui-btn" (click)="closeReset()">Done</button>
+        <button type="button" class="ui-btn ui-btn-soft" (click)="copyPassword()">{{ (copied() ? 'Copied' : 'Copy') | translate }}</button>
+        <button type="button" class="ui-btn" (click)="closeReset()">{{ 'Done' | translate }}</button>
       </div>
-      <p class="ui-hint">It is shown only now and is not saved anywhere. Give it to the patient: he logs in with it
-        and sets his own password in Profile → Change password.</p>
+      <p class="ui-hint">{{ 'It is shown only now and is not saved anywhere. Give it to the patient: he logs in with it and sets his own password in Profile → Change password.' | translate }}</p>
     </div>
   </section>
 }
@@ -31,8 +30,8 @@
 <section class="ui-card">
   <div class="ui-card-header">
     <div>
-      <h2>{{ shownQuery() ? 'Search: "' + shownQuery() + '"' : 'Patients' }}</h2>
-      <p>{{ shownQuery() ? 'Up to 50 patients found by name, email or phone.' : 'The first 50 patients by name. Use the search to find others.' }}</p>
+      <h2>{{ shownQuery() ? 'Search: "' + shownQuery() + '"' : ('Patients' | translate) }}</h2>
+      <p>{{ shownQuery() ? ('Up to 50 patients found by name, email or phone.' | translate) : ('The first 50 patients by name. Use the search to find others.' | translate) }}</p>
     </div>
     <span class="ui-count">{{ patients().length }}</span>
   </div>
@@ -40,25 +39,25 @@
   <div class="ui-card-body">
     <form class="ui-inline-form" (ngSubmit)="load()">
       <input class="ui-input search-input" name="query" [(ngModel)]="query" maxlength="100"
-             placeholder="Name, email or phone" aria-label="Find a patient">
+             [placeholder]="('Name, email or phone' | translate)" [attr.aria-label]="('Find a patient' | translate)">
       <button class="ui-btn ui-btn-primary" type="submit" [disabled]="loading()">
-        {{ loading() ? 'Searching…' : 'Search' }}
+        {{ loading() ? ('Searching…' | translate) : ('Search' | translate) }}
       </button>
       @if (shownQuery()) {
-        <button class="ui-btn ui-btn-soft" type="button" (click)="showAll()">Show all</button>
+        <button class="ui-btn ui-btn-soft" type="button" (click)="showAll()">{{ ('Show all' | translate) }}</button>
       }
     </form>
   </div>
 
   @if (loading() && patients().length === 0) {
-    <p class="ui-empty">Loading…</p>
+    <p class="ui-empty">{{ ('Loading…' | translate) }}</p>
   } @else if (patients().length === 0) {
-    <p class="ui-empty">{{ shownQuery() ? 'No patients found.' : 'No patients yet.' }}</p>
+    <p class="ui-empty">{{ shownQuery() ? ('No patients found.' | translate) : ('No patients yet.' | translate) }}</p>
   } @else {
     <div class="ui-table-scroll">
       <table class="ui-table">
         <thead>
-          <tr><th>ID</th><th>Patient</th><th>Phone</th><th>Birth date</th><th>Active appointments</th><th></th></tr>
+          <tr><th>ID</th><th>{{ ('Patient' | translate) }}</th><th>{{ ('Phone' | translate) }}</th><th>{{ ('Birth date' | translate) }}</th><th>{{ ('Active appointments' | translate) }}</th><th></th></tr>
         </thead>
         <tbody>
           @for (p of patients(); track p.patient_id) {
@@ -74,9 +73,9 @@
               <td>
                 <div class="ui-row-actions">
                   <button type="button" class="ui-btn ui-btn-soft" [disabled]="editingId() === p.patient_id"
-                    (click)="startEdit(p)">Edit</button>
+                    (click)="startEdit(p)">{{ ('Edit' | translate) }}</button>
                   <button type="button" class="ui-btn ui-btn-danger" [disabled]="resettingId() === p.patient_id"
-                    (click)="resetPassword(p)">{{ resettingId() === p.patient_id ? 'Resetting…' : 'Reset password' }}</button>
+                    (click)="resetPassword(p)">{{ (resettingId() === p.patient_id ? 'Resetting…' : 'Reset password') | translate }}</button>
                 </div>
               </td>
             </tr>
@@ -85,44 +84,44 @@
               <tr class="ui-inline-row">
                 <td colspan="6">
                   <form (ngSubmit)="save(p)">
-                    <p class="edit-title">Edit patient #{{ p.patient_id }}
-                      <span class="ui-hint">the email is also the patient's login</span>
+                    <p class="edit-title">{{ ('Edit patient #' | translate) }}{{ p.patient_id }}
+                      <span class="ui-hint">{{ ('the email is also the patient\'s login' | translate) }}</span>
                     </p>
                     <div class="ui-form-grid">
-                      <label class="ui-field">Full name
+                      <label class="ui-field">{{ ('Full name' | translate) }}
                         <input name="edit_full_name" [(ngModel)]="editFullName" maxlength="120" required>
                       </label>
-                      <label class="ui-field">Email
+                      <label class="ui-field">{{ ('Email' | translate) }}
                         <input type="email" name="edit_email" [(ngModel)]="editEmail" maxlength="150" required>
                       </label>
-                      <label class="ui-field">Date of birth
+                      <label class="ui-field">{{ ('Date of birth' | translate) }}
                         <input type="date" name="edit_birth_date" [(ngModel)]="editBirthDate" required>
                       </label>
-                      <label class="ui-field">Phone country
+                      <label class="ui-field">{{ ('Phone country' | translate) }}
                         <select name="edit_country" [(ngModel)]="editCountry">
                           @for (c of countries(); track c.country_code) {
                             <option [value]="c.country_code">{{ phones.flag(c.country_code) }} {{ c.name }} +{{ c.dial_code }}</option>
                           }
                         </select>
                       </label>
-                      <label class="ui-field">Phone without the country code
+                      <label class="ui-field">{{ ('Phone without the country code' | translate) }}
                         <input type="tel" inputmode="numeric" name="edit_phone" [(ngModel)]="editPhone" required>
                         @if (country(editCountry); as c) {
                           <span class="ui-hint">
-                            {{ phones.digits(editPhone).length }} / {{ phones.lengthText(c) }} digits
+                            {{ phones.digits(editPhone).length }} / {{ phones.lengthText(c) }} {{ ('digits' | translate) }}
                             @if (editPhone) { · {{ phones.format(c, editPhone) }} }
                           </span>
                         }
                       </label>
                     </div>
                     @if (editError()) {
-                      <p class="ui-alert ui-alert-error form-message">{{ editError() }}</p>
+                      <p class="ui-alert ui-alert-error form-message">{{ (editError()) | translate }}</p>
                     }
                     <div class="ui-form-actions">
                       <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving()">
-                        {{ saving() ? 'Saving…' : 'Save changes' }}
+                        {{ saving() ? ('Saving…' | translate) : ('Save changes' | translate) }}
                       </button>
-                      <button type="button" class="ui-btn" (click)="cancelEdit()">Cancel</button>
+                      <button type="button" class="ui-btn" (click)="cancelEdit()">{{ ('Cancel' | translate) }}</button>
                     </div>
                   </form>
                 </td>

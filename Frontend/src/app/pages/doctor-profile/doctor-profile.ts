@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import {
   Component,
   inject,
@@ -29,7 +30,7 @@ import { errorText } from '../../services/http-errors';
 @Component({
   selector: 'app-doctor-profile',
   standalone: true,
-  imports: [RouterLink],
+  imports: [TranslatePipe, RouterLink],
   templateUrl: './doctor-profile.html',
   styleUrl: './doctor-profile.css'
 })

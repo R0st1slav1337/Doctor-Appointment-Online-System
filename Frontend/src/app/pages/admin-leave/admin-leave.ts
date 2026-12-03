@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -24,7 +25,7 @@ interface DoctorLeaveRequest {
 @Component({
   selector: 'app-admin-leave',
   standalone: true,
-  imports: [DatePipe],
+  imports: [TranslatePipe, DatePipe],
   templateUrl: './admin-leave.html',
   styleUrl: './admin-leave.css'
 })

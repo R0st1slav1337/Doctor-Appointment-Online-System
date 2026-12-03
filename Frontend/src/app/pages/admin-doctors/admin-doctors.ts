@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -70,7 +71,7 @@ interface ScheduleResponse {
 @Component({
   selector: 'app-admin-doctors',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [TranslatePipe, FormsModule, DatePipe],
   templateUrl: './admin-doctors.html',
   styleUrl: './admin-doctors.css'
 })

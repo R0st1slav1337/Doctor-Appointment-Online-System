@@ -1,19 +1,18 @@
 <!-- Week 13 - Amina: change history of appointments.
      Week 14 - Rostislav: shown as the "History" tab of the admin panel (the header comes from the layout). -->
 <p class="ui-subtitle page-intro">
-  Every booking, cancellation, move and visit result - who did it and when.
-  Written by the database itself, so it cannot be edited or deleted.
+  {{ ('Every booking, cancellation, move and visit result - who did it and when. Written by the database itself, so it cannot be edited or deleted.' | translate) }}
 </p>
 
 @if (errorMessage()) {
-  <p class="ui-alert ui-alert-error" role="alert">{{ errorMessage() }}</p>
+  <p class="ui-alert ui-alert-error" role="alert">{{ (errorMessage()) | translate }}</p>
 }
 
 <section class="ui-card">
   <div class="ui-card-header">
     <div>
-      <h2>{{ cardTitle() }}</h2>
-      <p>{{ shownAppointment() !== null ? 'Full history of one appointment, newest first.' : 'Up to 200 changes, newest first.' }}</p>
+      <h2>{{ (cardTitle()) | translate }}</h2>
+      <p>{{ shownAppointment() !== null ? ('Full history of one appointment, newest first.' | translate) : ('Up to 200 changes, newest first.' | translate) }}</p>
     </div>
     <span class="ui-count">{{ rows().length }}</span>
   </div>
@@ -22,62 +21,62 @@
     <!-- Week 14 - Rostislav: search by patient, doctor, specialty, type of change and visit date -->
     <form class="search-form" (ngSubmit)="search()">
       <div class="ui-form-grid">
-        <label class="ui-field ui-field-wide">Search
+        <label class="ui-field ui-field-wide">{{ ('Search' | translate) }}
           <input name="q" [(ngModel)]="filters.q" maxlength="100"
-                 placeholder="Patient name, email or phone, doctor name or appointment number">
+                 [placeholder]="('Patient name, email or phone, doctor name or appointment number' | translate)">
         </label>
-        <label class="ui-field">Specialty
+        <label class="ui-field">{{ ('Specialty' | translate) }}
           <select name="specialty_id" [(ngModel)]="filters.specialty_id" (ngModelChange)="filters.doctor_id = null">
-            <option [ngValue]="null">All specialties</option>
+            <option [ngValue]="null">{{ ('All specialties' | translate) }}</option>
             @for (s of specialties(); track s.specialty_id) {
               <option [ngValue]="s.specialty_id">{{ s.name }}</option>
             }
           </select>
         </label>
-        <label class="ui-field">Doctor
+        <label class="ui-field">{{ ('Doctor' | translate) }}
           <select name="doctor_id" [(ngModel)]="filters.doctor_id">
-            <option [ngValue]="null">All doctors</option>
+            <option [ngValue]="null">{{ ('All doctors' | translate) }}</option>
             @for (d of doctorOptions(); track d.doctor_id) {
               <option [ngValue]="d.doctor_id">{{ d.full_name }}</option>
             }
           </select>
         </label>
-        <label class="ui-field">Type of change
+        <label class="ui-field">{{ ('Type of change' | translate) }}
           <select name="action" [(ngModel)]="filters.action">
-            <option value="">All changes</option>
+            <option value="">{{ ('All changes' | translate) }}</option>
             @for (a of actions; track a.value) {
-              <option [value]="a.value">{{ a.label }}</option>
+              <option [value]="a.value">{{ (a.label) | translate }}</option>
             }
           </select>
         </label>
-        <label class="ui-field">Visit date from
+        <label class="ui-field">{{ ('Visit date from' | translate) }}
           <input type="date" name="date_from" [(ngModel)]="filters.date_from">
         </label>
-        <label class="ui-field">Visit date to
+        <label class="ui-field">{{ ('Visit date to' | translate) }}
           <input type="date" name="date_to" [(ngModel)]="filters.date_to">
         </label>
       </div>
       <div class="ui-form-actions">
-        <button class="ui-btn ui-btn-primary" type="submit">Search</button>
+        <button class="ui-btn ui-btn-primary" type="submit">{{ ('Search' | translate) }}</button>
         @if (searchActive()) {
-          <button class="ui-btn ui-btn-soft" type="button" (click)="reset()">Show all</button>
+          <button class="ui-btn ui-btn-soft" type="button" (click)="reset()">{{ ('Show all' | translate) }}</button>
         }
       </div>
     </form>
 
     @if (loading()) {
-      <p class="ui-empty">Loading…</p>
+      <p class="ui-empty">{{ ('Loading…' | translate) }}</p>
     } @else if (rows().length === 0) {
-      <p class="ui-empty">{{ searchActive() ? 'Nothing found. Try other filters.' : 'No changes yet.' }}</p>
+      <p class="ui-empty">{{ searchActive() ? ('Nothing found. Try other filters.' | translate) : ('No changes yet.' | translate) }}</p>
     } @else {
       <div class="ui-table-scroll">
         <table class="ui-table">
           <thead>
             <tr>
-              <th>When</th>
-              <th>Appointment</th>
-              <th>What changed</th>
-              <th>Who</th>
+              <th>{{ ('When' | translate) }}</th>
+              <th>{{ ('Appointment' | translate) }}</th>
+              <th>{{ ('What changed' | translate) }}</th>
+              <th>{{ ('Who' | translate) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -92,19 +91,19 @@
                     #{{ row.appointment_id }}
                   </button>
                   <span class="ui-cell-sub">{{ row.patient_name }} · {{ row.patient_phone }}</span>
-                <span class="ui-cell-sub">{{ row.doctor_name }} · {{ row.specialty }}</span>
+                <span class="ui-cell-sub">{{ row.doctor_name }} · {{ (row.specialty) | translate }}</span>
                   <span class="ui-cell-sub">
                     {{ row.slot_date | date: 'dd.MM.yyyy' }} {{ row.start_time.slice(0, 5) }}
                     @if (row.old_slot_date) {
-                      (was {{ row.old_slot_date | date: 'dd.MM' }} {{ row.old_start_time?.slice(0, 5) }})
+                      {{ '(was' | translate }} {{ row.old_slot_date | date: 'dd.MM' }} {{ row.old_start_time?.slice(0, 5) }})
                     }
                   </span>
                 </td>
-                <td><span [class]="'ui-badge ' + badgeClass(row)">{{ actionLabel(row) }}</span></td>
+                <td><span [class]="'ui-badge ' + badgeClass(row)">{{ (actionLabel(row)) | translate }}</span></td>
                 <td>
                   <span class="ui-cell-strong">{{ row.changed_by }}</span>
                   @if (isDirect(row)) {
-                    <span class="ui-cell-sub direct">directly in the database</span>
+                    <span class="ui-cell-sub direct">{{ ('directly in the database' | translate) }}</span>
                   }
                 </td>
               </tr>

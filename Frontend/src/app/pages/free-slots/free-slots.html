@@ -1,43 +1,43 @@
 <div class="slots-page">
-  <a class="back-link" routerLink="/">← Back to doctors</a>
+  <a class="back-link" routerLink="/">{{ ('← Back to doctors' | translate) }}</a>
 
   @if (selectedDoctorId()) {
     <div class="page-heading">
-      <span class="eyebrow">AVAILABLE APPOINTMENTS</span>
+      <span class="eyebrow">{{ ('AVAILABLE APPOINTMENTS' | translate) }}</span>
       @if (selectedDoctor(); as doctor) {
         <h1>{{ doctor.full_name }}</h1>
-        <p>{{ doctor.specialty_name }} · choose a day and time</p>
+        <p>{{ (doctor.specialty_name) | translate }} {{ ('· choose a day and time' | translate) }}</p>
       } @else {
-        <h1>Doctor’s free slots</h1>
+        <h1>{{ ('Doctor’s free slots' | translate) }}</h1>
       }
     </div>
   } @else {
     <div class="page-heading">
-      <span class="eyebrow">AVAILABLE APPOINTMENTS</span>
-      <h1>Free slots by doctor</h1>
-      <p>Choose a doctor, then select a day and an available time.</p>
+      <span class="eyebrow">{{ ('AVAILABLE APPOINTMENTS' | translate) }}</span>
+      <h1>{{ ('Free slots by doctor' | translate) }}</h1>
+      <p>{{ ('Choose a doctor, then select a day and an available time.' | translate) }}</p>
     </div>
   }
 
   @if (lastUpdated(); as updated) {
-    <p class="updated">Updated at {{ updated | date:'HH:mm:ss' }}</p>
+    <p class="updated">{{ ('Updated at' | translate) }} {{ updated | date:'HH:mm:ss' }}</p>
   }
 
   @if (errorMessage()) {
-    <p class="notice error" role="alert">{{ errorMessage() }}</p>
+    <p class="notice error" role="alert">{{ (errorMessage()) | translate }}</p>
   }
 
   @if (successMessage()) {
-    <p class="notice success" role="status">{{ successMessage() }}</p>
+    <p class="notice success" role="status">{{ (successMessage()) | translate }}</p>
   }
 
   @if (freeSlots().length === 0 && !errorMessage()) {
     <div class="empty-state">
-      <h2>No free slots right now</h2>
+      <h2>{{ ('No free slots right now' | translate) }}</h2>
       @if (selectedDoctor(); as doctor) {
-        <p>There are no upcoming times for {{ doctor.full_name }}. Please check again later.</p>
+        <p>{{ ('There are no upcoming times for' | translate) }} {{ doctor.full_name }}. {{ 'Please check again later.' | translate }}</p>
       } @else {
-        <p>There are no upcoming appointment times. Please check again later.</p>
+        <p>{{ 'There are no upcoming appointment times. Please check again later.' | translate }}</p>
       }
     </div>
   }
@@ -51,7 +51,7 @@
           <header class="doctor-heading">
             <div>
               <h2 [id]="'doctor-' + doctor.doctor_id">{{ doctor.doctor_name }}</h2>
-              <p>{{ doctor.specialty }}</p>
+              <p>{{ (doctor.specialty) | translate }}</p>
             </div>
           </header>
         }
@@ -64,7 +64,7 @@
                   <h3>{{ day.date | date:'EEEE' }}</h3>
                   <p>{{ day.date | date:'d MMMM y' }}</p>
                 </div>
-                <span class="day-count">{{ day.slots.length }} times</span>
+                <span class="day-count">{{ day.slots.length }} {{ ('times' | translate) }}</span>
               </header>
 
               <div class="slot-grid">
@@ -72,30 +72,30 @@
                   <article class="slot-card" [class.selected]="selectedSlotId() === slot.slot_id">
                     <div class="slot-time">
                       <span>{{ slot.start_time | slice:0:5 }}</span>
-                      <small>to {{ slot.end_time | slice:0:5 }}</small>
+                      <small>{{ ('to' | translate) }} {{ slot.end_time | slice:0:5 }}</small>
                     </div>
 
                     @if (auth.role() === 'patient') {
                       @if (selectedSlotId() === slot.slot_id) {
                         <form class="booking-form" (ngSubmit)="bookSelectedSlot()">
                           <label>
-                            Reason for the visit <span>(optional)</span>
+                            {{ ('Reason for the visit' | translate) }} <span>{{ ('(optional)' | translate) }}</span>
                             <textarea name="visit_reason" [(ngModel)]="visitReason" maxlength="1000" rows="3"></textarea>
                           </label>
                           <button class="action-button primary" type="submit" [disabled]="bookingSlotId() === slot.slot_id">
-                            {{ bookingSlotId() === slot.slot_id ? 'Booking…' : 'Confirm appointment' }}
+                            {{ bookingSlotId() === slot.slot_id ? ('Booking…' | translate) : ('Confirm appointment' | translate) }}
                           </button>
-                          <button class="action-button secondary" type="button" (click)="selectedSlotId.set(null)">Back</button>
+                          <button class="action-button secondary" type="button" (click)="selectedSlotId.set(null)">{{ ('Back' | translate) }}</button>
                         </form>
                       } @else {
                         <button class="action-button primary slot-action" type="button" (click)="selectSlot(slot.slot_id)">
-                          Book this time
+                          {{ ('Book this time' | translate) }}
                         </button>
                       }
                     } @else if (!auth.isLoggedIn()) {
-                      <a class="action-button primary slot-action" routerLink="/login">Log in to book</a>
+                      <a class="action-button primary slot-action" routerLink="/login">{{ ('Log in to book' | translate) }}</a>
                     } @else {
-                      <span class="patient-only">Patient account required</span>
+                      <span class="patient-only">{{ ('Patient account required' | translate) }}</span>
                     }
                   </article>
                 }
